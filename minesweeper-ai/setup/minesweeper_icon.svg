@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Background circle with gradient -->
+  <defs>
+    <linearGradient id="bgGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#4A90E2;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#2E5BBA;stop-opacity:1" />
+    </linearGradient>
+    
+    <!-- Grid cell gradient -->
+    <linearGradient id="cellGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#F8F8F8;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#E0E0E0;stop-opacity:1" />
+    </linearGradient>
+    
+    <!-- Pressed cell gradient -->
+    <linearGradient id="pressedGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#D0D0D0;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#B8B8B8;stop-opacity:1" />
+    </linearGradient>
+    
+    <!-- Mine gradient -->
+    <radialGradient id="mineGradient" cx="30%" cy="30%">
+      <stop offset="0%" style="stop-color:#FF4444;stop-opacity:1" />
+      <stop offset="70%" style="stop-color:#CC0000;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#990000;stop-opacity:1" />
+    </radialGradient>
+    
+    <!-- AI brain glow -->
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+      <feMerge> 
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  
+  <!-- Main background circle -->
+  <circle cx="128" cy="128" r="120" fill="url(#bgGradient)" stroke="#1E3A8A" stroke-width="4"/>
+  
+  <!-- Minesweeper grid background -->
+  <rect x="48" y="64" width="160" height="128" fill="#C6C6C6" stroke="#808080" stroke-width="2" rx="4"/>
+  
+  <!-- Grid cells (3x3 visible grid) -->
+  <!-- Row 1 -->
+  <rect x="56" y="72" width="24" height="24" fill="url(#cellGradient)" stroke="#808080" stroke-width="1"/>
+  <rect x="88" y="72" width="24" height="24" fill="url(#pressedGradient)" stroke="#606060" stroke-width="1"/>
+  <rect x="120" y="72" width="24" height="24" fill="url(#cellGradient)" stroke="#808080" stroke-width="1"/>
+  <rect x="152" y="72" width="24" height="24" fill="url(#pressedGradient)" stroke="#606060" stroke-width="1"/>
+  <rect x="184" y="72" width="24" height="24" fill="url(#cellGradient)" stroke="#808080" stroke-width="1"/>
+  
+  <!-- Row 2 -->
+  <rect x="56" y="104" width="24" height="24" fill="url(#pressedGradient)" stroke="#606060" stroke-width="1"/>
+  <rect x="88" y="104" width="24" height="24" fill="url(#cellGradient)" stroke="#808080" stroke-width="1"/>
+  <rect x="120" y="104" width="24" height="24" fill="url(#pressedGradient)" stroke="#606060" stroke-width="1"/>
+  <rect x="152" y="104" width="24" height="24" fill="url(#cellGradient)" stroke="#808080" stroke-width="1"/>
+  <rect x="184" y="104" width="24" height="24" fill="url(#pressedGradient)" stroke="#606060" stroke-width="1"/>
+  
+  <!-- Row 3 -->
+  <rect x="56" y="136" width="24" height="24" fill="url(#cellGradient)" stroke="#808080" stroke-width="1"/>
+  <rect x="88" y="136" width="24" height="24" fill="url(#pressedGradient)" stroke="#606060" stroke-width="1"/>
+  <rect x="120" y="136" width="24" height="24" fill="url(#cellGradient)" stroke="#808080" stroke-width="1"/>
+  <rect x="152" y="136" width="24" height="24" fill="url(#pressedGradient)" stroke="#606060" stroke-width="1"/>
+  <rect x="184" y="136" width="24" height="24" fill="url(#cellGradient)" stroke="#808080" stroke-width="1"/>
+  
+  <!-- Row 4 -->
+  <rect x="56" y="168" width="24" height="24" fill="url(#pressedGradient)" stroke="#606060" stroke-width="1"/>
+  <rect x="88" y="168" width="24" height="24" fill="url(#cellGradient)" stroke="#808080" stroke-width="1"/>
+  <rect x="120" y="168" width="24" height="24" fill="url(#pressedGradient)" stroke="#606060" stroke-width="1"/>
+  <rect x="152" y="168" width="24" height="24" fill="url(#cellGradient)" stroke="#808080" stroke-width="1"/>
+  <rect x="184" y="168" width="24" height="24" fill="url(#pressedGradient)" stroke="#606060" stroke-width="1"/>
+  
+  <!-- Numbers on revealed cells -->
+  <text x="100" y="90" font-family="Arial Black, Arial" font-size="16" font-weight="bold" fill="#0000FF" text-anchor="middle">1</text>
+  <text x="164" y="90" font-family="Arial Black, Arial" font-size="16" font-weight="bold" fill="#008000" text-anchor="middle">2</text>
+  <text x="68" y="122" font-family="Arial Black, Arial" font-size="16" font-weight="bold" fill="#FF0000" text-anchor="middle">3</text>
+  <text x="132" y="122" font-family="Arial Black, Arial" font-size="16" font-weight="bold" fill="#000080" text-anchor="middle">1</text>
+  <text x="196" y="122" font-family="Arial Black, Arial" font-size="16" font-weight="bold" fill="#800000" text-anchor="middle">4</text>
+  <text x="100" y="154" font-family="Arial Black, Arial" font-size="16" font-weight="bold" fill="#008080" text-anchor="middle">2</text>
+  <text x="164" y="154" font-family="Arial Black, Arial" font-size="16" font-weight="bold" fill="#000000" text-anchor="middle">1</text>
+  <text x="68" y="186" font-family="Arial Black, Arial" font-size="16" font-weight="bold" fill="#808080" text-anchor="middle">1</text>
+  <text x="132" y="186" font-family="Arial Black, Arial" font-size="16" font-weight="bold" fill="#FF0000" text-anchor="middle">3</text>
+  
+  <!-- Mine/bomb in center -->
+  <circle cx="164" cy="186" r="8" fill="url(#mineGradient)"/>
+  <circle cx="164" cy="186" r="6" fill="#000000"/>
+  <rect x="160" y="182" width="8" height="8" fill="#FF0000" rx="1"/>
+  <rect x="162" y="180" width="4" height="12" fill="#FF4444"/>
+  <rect x="158" y="184" width="12" height="4" fill="#FF4444"/>
+  
+  <!-- AI brain icon in top corner -->
+  <g transform="translate(180, 45) scale(0.8)" filter="url(#glow)">
+    <!-- Brain outline -->
+    <path d="M 15 8 C 18 5, 25 5, 28 8 C 30 6, 35 6, 37 10 C 39 8, 42 10, 42 14 C 44 16, 43 20, 40 22 C 42 24, 40 28, 37 28 C 35 30, 30 30, 28 28 C 25 30, 18 30, 15 28 C 12 30, 8 28, 8 24 C 5 22, 6 18, 8 16 C 6 14, 8 10, 12 10 C 12 8, 13 6, 15 8 Z" 
+          fill="#00D4AA" stroke="#00A088" stroke-width="1.5"/>
+    <!-- Brain details -->
+    <path d="M 15 12 Q 20 10, 25 12 Q 30 14, 32 18 Q 28 20, 25 22 Q 20 24, 15 22 Q 12 18, 15 12" 
+          fill="none" stroke="#00A088" stroke-width="1"/>
+    <path d="M 18 16 Q 22 15, 26 16" fill="none" stroke="#00A088" stroke-width="1"/>
+    <circle cx="20" cy="18" r="1" fill="#FFFFFF"/>
+    <circle cx="26" cy="20" r="1" fill="#FFFFFF"/>
+  </g>
+  
+  <!-- Game controller accent -->
+  <g transform="translate(60, 45) scale(0.7)">
+    <rect x="0" y="8" width="20" height="12" fill="#4A5568" rx="6"/>
+    <circle cx="6" cy="14" r="2" fill="#68D391"/>
+    <circle cx="14" cy="14" r="2" fill="#F56565"/>
+    <rect x="-2" y="12" width="4" height="4" fill="#4A5568"/>
+    <rect x="18" y="12" width="4" height="4" fill="#4A5568"/>
+  </g>
+  
+  <!-- Sparkle effects for AI enhancement -->
+  <g opacity="0.8">
+    <polygon points="45,90 47,95 52,95 48,99 50,104 45,101 40,104 42,99 38,95 43,95" fill="#FFD700"/>
+    <polygon points="210,60 211,63 214,63 212,65 213,68 210,66 207,68 208,65 206,63 209,63" fill="#FFD700"/>
+    <polygon points="215,150 216,152 218,152 217,153 217,155 215,154 213,155 214,153 213,152 215,152" fill="#FFD700"/>
+    <polygon points="70,180 71,182 73,182 72,183 72,185 70,184 68,185 69,183 68,182 70,182" fill="#FFD700"/>
+  </g>
+  
+  <!-- Subtle shadow at bottom -->
+  <ellipse cx="128" cy="240" rx="100" ry="8" fill="#000000" opacity="0.1"/>
+</svg>
