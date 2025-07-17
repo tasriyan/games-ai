@@ -1,6 +1,6 @@
 import logging
-from ai.llm.base_provider import LLMMessage
-from ai.llm.provider_factory import create_llm_provider_safe
+from .base_provider import LLMMessage
+from .provider_factory import create_llm_provider_safe
 
 logger = logging.getLogger(__name__)
 

@@ -1,6 +1,6 @@
 import tkinter as tk
 import time
-from business_logic.event_dispatcher import Component, Events, EventDispatcher
+from minesweeper.game.event_dispatcher import Component, Events, EventDispatcher
 
 
 class ProgressPanel(Component):
@@ -97,6 +97,3 @@ class ProgressPanel(Component):
 
         # Schedule next update
         self.frame.after(1000, self._update_timer)
-
-def add_progress_panel(root: tk.Tk, dispatcher) -> ProgressPanel:
-    return ProgressPanel(root, dispatcher)

@@ -1,6 +1,6 @@
 import time
 
-from business_logic.event_dispatcher import Component, Events, EventDispatcher
+from minesweeper.game.event_dispatcher import Component, Events, EventDispatcher
 
 class MinesweeperGame(Component):
     """

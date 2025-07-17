@@ -2,15 +2,15 @@ import tkinter as tk
 from tkinter import ttk
 import logging
 
-from business_logic.llm_config_manager import get_llm_config_manager
+from minesweeper.game.llm_config_manager import LLMConfigManager
 
 logger = logging.getLogger(__name__)
 
 
 class AIModel:
-    def __init__(self, frame: tk.Frame):
+    def __init__(self, frame: tk.Frame, llm_mgr: LLMConfigManager):
         self._frame = frame
-        self._llm_config_manager = get_llm_config_manager()
+        self._llm_mgr = llm_mgr
 
         self.provider_var = tk.StringVar()
         self.model_var = tk.StringVar()
@@ -90,7 +90,7 @@ class AIModel:
     def load(self, provider_name: str, model: str):
         logger.debug(f"Loading provider: {provider_name}, model: {model}")
         try:
-            provider_names = self._llm_config_manager.get_provider_names()
+            provider_names = self._llm_mgr.get_provider_names()
             self.provider_combo['values'] = provider_names
 
             if provider_name == '':
@@ -114,7 +114,7 @@ class AIModel:
     def _load_models(self, provider_name: str):
         logger.debug(f"Loading models for provider: {provider_name}")
 
-        models = self._llm_config_manager.get_models_for_provider(provider_name)
+        models = self._llm_mgr.get_models_for_provider(provider_name)
         self.model_combo['values'] = models
 
         if models:

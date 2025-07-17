@@ -1,9 +1,10 @@
 import json
 import os
 import logging
+from pathlib import Path
 from typing import Dict
 
-from business_logic.persona_generator import PersonaGenerator
+from minesweeper.game.persona_generator import PersonaGenerator
 
 logger = logging.getLogger(__name__)
 
@@ -11,7 +12,7 @@ logger = logging.getLogger(__name__)
 class GameConfigManager:
     """Manages AI configuration including settings persistence and prompt generation"""
 
-    def __init__(self, config_file: str = "game_config.json"):
+    def __init__(self, config_file: str):
         self.config_file = config_file
         self.persona_generator = PersonaGenerator()
 
@@ -35,19 +36,16 @@ class GameConfigManager:
         }
 
         # Load existing config if available
-        self.load_config()
+        self._load()
 
-    def toggle_ai_state(self, ai_enabled: bool):
-        self._current_config.get('ai', {}).update({'enabled': ai_enabled})
-
-    def save_config(self,
-                    player_name: str,
-                    player_description: str,
-                    ai_enabled: bool,
-                    llm_provider: str,
-                    api_key: str,
-                    model: str,
-                    persona_data) -> bool:
+    def save(self,
+             player_name: str,
+             player_description: str,
+             ai_enabled: bool,
+             llm_provider: str,
+             api_key: str,
+             model: str,
+             persona_data) -> bool:
         """Save AI configuration to file and update runtime config"""
         try:
             # Determine the actual persona description
@@ -76,6 +74,7 @@ class GameConfigManager:
             }
 
             # Save to file
+            Path(self.config_file).parent.mkdir(parents=True, exist_ok=True)
             with open(self.config_file, 'w', encoding='utf-8') as f:
                 json.dump(config, f, indent=2, ensure_ascii=False)
 
@@ -89,9 +88,9 @@ class GameConfigManager:
             logger.error(f"Error saving AI config: {e}")
             return False
 
-    def load_config(self) -> Dict:
+    def _load(self) -> Dict:
         try:
-            if os.path.exists(self.config_file):
+            if self.config_file and os.path.exists(self.config_file):
                 with open(self.config_file, 'r', encoding='utf-8') as f:
                     config = json.load(f)
 
@@ -107,20 +106,6 @@ class GameConfigManager:
         except Exception as e:
             logger.error(f"Error loading AI config: {e}")
             return self._current_config
-
-    def initialize_defaults(self):
-        self._current_config = {
-            'player': {
-                'name': 'Player',
-                'description': ''
-            },
-            'ai': {
-                'enabled': False
-            }
-        }
-
-    def configuration_exists(self):
-        return os.path.exists(self.config_file)
 
     def get_llm_provider(self):
         return self._current_config.get('ai', {}).get('provider', '')
@@ -202,14 +187,3 @@ Model: {self.get_model()}
 API Key: {masked_key}
 Persona: {self.get_persona()}
 Prompts Generated: {'Yes' if self.get_system_prompt() else 'No'}"""
-
-
-# Global config manager instance
-
-_game_config_manager: GameConfigManager = None
-
-def get_game_config_manager() -> GameConfigManager:
-    global _game_config_manager
-    if _game_config_manager is None:
-        _game_config_manager = GameConfigManager()
-    return _game_config_manager

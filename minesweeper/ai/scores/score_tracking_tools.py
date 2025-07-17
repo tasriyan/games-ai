@@ -1,8 +1,9 @@
 from typing import Type
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, PrivateAttr
 from langchain.tools import BaseTool
-from business_logic.hall_of_fame import HallOfFame
 import logging
+
+from minesweeper.game.game_scores_manager import GameScoresManager
 
 logger = logging.getLogger(__name__)
 
@@ -36,11 +37,10 @@ class HallOfFameTool(BaseTool):
     Use this when a player completes a game to see if they set a new record."""
 
     args_schema: Type[BaseModel] = CheckHighScoreInput
-    hall_of_fame: HallOfFame = Field(default_factory=HallOfFame)
 
-    def __init__(self, hall_of_fame: HallOfFame = None, **kwargs):
-        if hall_of_fame is None:
-            hall_of_fame = HallOfFame()
+    hall_of_fame: GameScoresManager = Field(default_factory=GameScoresManager)
+
+    def __init__(self, hall_of_fame: GameScoresManager, **kwargs):
         super().__init__(hall_of_fame=hall_of_fame, **kwargs)
         logger.info("Hall of Fame tool initialized")
 
@@ -119,11 +119,9 @@ class GetBestTimeTool(BaseTool):
     name: str = "get_best_time"
     description: str = "Get the current best time for a specific difficulty level"
     args_schema: Type[BaseModel] = GetBestTimeInput
-    hall_of_fame: HallOfFame = Field(default_factory=HallOfFame)
+    hall_of_fame: GameScoresManager = Field(default_factory=GameScoresManager)
 
-    def __init__(self, hall_of_fame: HallOfFame = None, **kwargs):
-        if hall_of_fame is None:
-            hall_of_fame = HallOfFame()
+    def __init__(self, hall_of_fame: GameScoresManager = None, **kwargs):
         super().__init__(hall_of_fame=hall_of_fame, **kwargs)
 
     def _run(self, difficulty: str) -> str:
@@ -147,11 +145,9 @@ class GetAllRecordsTool(BaseTool):
 
     name: str = "get_all_records"
     description: str = "Get a summary of all hall of fame records across all difficulty levels"
-    hall_of_fame: HallOfFame = Field(default_factory=HallOfFame)
+    hall_of_fame: GameScoresManager = Field(default_factory=GameScoresManager)
 
-    def __init__(self, hall_of_fame: HallOfFame = None, **kwargs):
-        if hall_of_fame is None:
-            hall_of_fame = HallOfFame()
+    def __init__(self, hall_of_fame: GameScoresManager = None, **kwargs):
         super().__init__(hall_of_fame=hall_of_fame, **kwargs)
 
     def _run(self, query: str = "") -> str:
@@ -162,15 +158,13 @@ class GetAllRecordsTool(BaseTool):
             return f"Error getting records: {e}"
 
 
-def create_hall_of_fame_tools(hall_of_fame: HallOfFame = None) -> list:
+def create_score_tools(scores_mgr: GameScoresManager) -> list:
     """
     Create all hall of fame related tools
     Returns list of tools for the agent
     """
-    hof = hall_of_fame or HallOfFame()
-
     return [
-        HallOfFameTool(hof),
-        GetBestTimeTool(hof),
-        GetAllRecordsTool(hof)
+        HallOfFameTool(hall_of_fame=scores_mgr),
+        GetBestTimeTool(scores_mgr),
+        GetAllRecordsTool(scores_mgr)
     ]

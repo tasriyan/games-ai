@@ -2,7 +2,7 @@ import tkinter as tk
 from tkinter import messagebox
 
 import logging
-from business_logic.event_dispatcher import Component, Events, EventDispatcher
+from minesweeper.game.event_dispatcher import Component, Events, EventDispatcher
 
 logger = logging.getLogger(__name__)
 
@@ -125,7 +125,3 @@ class CelebrationPopup(Component):
         popup.after(8000, popup.destroy)
 
         logger.info("✅ Celebration window created and displayed")
-
-
-def add_celebration_popup(root: tk.Tk, dispatcher) -> CelebrationPopup:
-    return CelebrationPopup(root, dispatcher)

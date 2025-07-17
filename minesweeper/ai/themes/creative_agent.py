@@ -1,7 +1,7 @@
 import logging
 
-from ai.llm.base_provider import BaseProvider, LLMMessage
-from business_logic.game_config_manager import get_game_config_manager
+from minesweeper.ai.llm.base_provider import BaseProvider, LLMMessage
+from minesweeper.game.game_config_manager import GameConfigManager
 
 logger = logging.getLogger(__name__)
 
@@ -13,8 +13,8 @@ class CreativeAgent:
     - Natural conversation and emotional support
     """
 
-    def __init__(self, llm_provider: BaseProvider):
-        self._game_config_manager = get_game_config_manager()
+    def __init__(self, llm_provider: BaseProvider, game_mgr: GameConfigManager):
+        self._game_mgr = game_mgr
         self._llm_provider = llm_provider
         self._meta = {
             "temperature": 0.8,
@@ -42,7 +42,7 @@ class CreativeAgent:
             context = self._build_context(message)
 
             # Get creative system prompt
-            system_prompt = self._game_config_manager.get_system_prompt()
+            system_prompt = self._game_mgr.get_system_prompt()
 
             # Create messages for LLM using the provider
             messages = [
@@ -86,7 +86,7 @@ class CreativeAgent:
         logger.info(f"Creative Agent processing game won: {time_seconds}s on {difficulty}")
 
         try:
-            system_prompt = self._game_config_manager.get_celebration_prompt()
+            system_prompt = self._game_mgr.get_celebration_prompt()
 
             message = f"The player just won a game in {time_seconds} seconds on {difficulty} difficulty! Generate an enthusiastic congratulatory message. Keep it short and sweet since the tools agent will handle high score checking."
 

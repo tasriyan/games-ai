@@ -2,9 +2,9 @@ import tkinter as tk
 from tkinter import messagebox
 import logging
 
-from business_logic.event_dispatcher import EventDispatcher
-from ui.game_settings.dialog import open_game_settings_dialog
-from business_logic.game_config_manager import get_game_config_manager
+from minesweeper.game.event_dispatcher import EventDispatcher
+from minesweeper.game.game_config_manager import GameConfigManager
+from minesweeper.ui.game_settings.dialog import SettingsDialog
 
 logger = logging.getLogger(__name__)
 
@@ -14,10 +14,13 @@ class SettingsMenu:
     Manages the settings menu and its options
     """
 
-    def __init__(self, root: tk.Tk, dispatcher: EventDispatcher):
+    def __init__(self, root: tk.Tk, dispatcher: EventDispatcher,
+                        game_mgr: GameConfigManager,
+                        dlg: SettingsDialog):
         self.root = root
         self._dispatcher = dispatcher
-        self._game_config_manager = get_game_config_manager()
+        self._game_mgr = game_mgr
+        self._dlg = dlg
         logger.info("Initializing settings menu")
         self._create_ui()
 
@@ -66,7 +69,7 @@ class SettingsMenu:
         logger.info("Opening game settings dialog")
 
         try:
-            open_game_settings_dialog(self.root, dispatcher=self._dispatcher)
+            self._dlg.show_dialog()
 
         except Exception as e:
             logger.error(f"Error opening game settings: {e}")
@@ -80,7 +83,7 @@ class SettingsMenu:
         """Show current AI configuration info"""
         logger.info("Showing player and AI configuration info")
         try:
-            config_summary = self._game_config_manager.get_config_summary()
+            config_summary = self._game_mgr.get_config_summary()
 
             messagebox.showinfo("Game Configuration", config_summary)
             logger.debug("Game configuration info displayed successfully")
@@ -93,7 +96,7 @@ class SettingsMenu:
         """Update menu state based on current configuration"""
         logger.debug("Updating menu state")
         try:
-            has_valid_config = self._game_config_manager.has_valid_config()
+            has_valid_config = self._game_mgr.has_valid_config()
 
             # Could enable/disable menu items based on config state
             # For now, all items remain enabled
@@ -101,7 +104,3 @@ class SettingsMenu:
 
         except Exception as e:
             logger.error(f"Error updating menu state: {e}")
-
-
-def add_settings_menu(root: tk.Tk, dispatcher: EventDispatcher) -> SettingsMenu:
-    return SettingsMenu(root, dispatcher)

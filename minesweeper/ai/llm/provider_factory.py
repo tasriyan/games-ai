@@ -1,10 +1,10 @@
 import logging
 from typing import Optional
 
-from ai.llm.anthropic import AnthropicLLMProvider
-from ai.llm.base_provider import BaseProvider, DefaultProvider
-from ai.llm.ollama import OllamaSMLProvider
-from ai.llm.openai import OpenAILLMProvider
+from .anthropic import AnthropicLLMProvider
+from .base_provider import BaseProvider, DefaultProvider
+from .ollama import OllamaSMLProvider
+from .openai import OpenAILLMProvider
 
 logger = logging.getLogger(__name__)
 

@@ -19,48 +19,48 @@ class HighScore:
         return asdict(self)
 
 
-class HallOfFame:
+class GameScoresManager:
     """
     Simple hall of fame storage - using json files for now
     Tracks best time for each difficulty level
     """
     
-    def __init__(self, filename: str = "hall_of_fame.json"):
-        self.filename = filename
-        self.records: Dict[str, HighScore] = {}
-        self.load_records()
+    def __init__(self, filename: str):
+        self._filename = filename
+        self._records: Dict[str, HighScore] = {}
+        self._load()
     
-    def load_records(self):
+    def _load(self):
         """Load records from file"""
         try:
-            if os.path.exists(self.filename):
-                with open(self.filename, 'r', encoding='utf-8') as f:
+            if self._filename and os.path.exists(self._filename):
+                with open(self._filename, 'r', encoding='utf-8') as f:
                     data = json.load(f)
                 
                 # Convert back to HighScore objects
                 for difficulty, record_data in data.items():
-                    self.records[difficulty] = HighScore(**record_data)
+                    self._records[difficulty] = HighScore(**record_data)
                 
-                logger.info(f"Loaded {len(self.records)} hall of fame records")
+                logger.info(f"Loaded {len(self._records)} hall of fame records")
             else:
                 logger.info("No existing hall of fame file found")
                 
         except Exception as e:
             logger.error(f"Error loading hall of fame: {e}")
-            self.records = {}
+            self._records = {}
     
-    def save_records(self):
+    def _save(self):
         """Save records to file"""
         try:
             # Convert to serializable dict
             data = {}
-            for difficulty, record in self.records.items():
+            for difficulty, record in self._records.items():
                 data[difficulty] = record.to_dict()
             
-            with open(self.filename, 'w', encoding='utf-8') as f:
+            with open(self._filename, 'w', encoding='utf-8') as f:
                 json.dump(data, f, indent=2, ensure_ascii=False)
             
-            logger.info(f"Saved {len(self.records)} hall of fame records")
+            logger.info(f"Saved {len(self._records)} hall of fame records")
             
         except Exception as e:
             logger.error(f"Error saving hall of fame: {e}")
@@ -72,7 +72,7 @@ class HallOfFame:
         """
         logger.info(f"Checking time {time_seconds}s for difficulty '{difficulty}'")
         
-        previous_record = self.records.get(difficulty)
+        previous_record = self._records.get(difficulty)
         is_new_record = False
         
         if previous_record is None:
@@ -95,8 +95,8 @@ class HallOfFame:
                 player_name=player_name
             )
             
-            self.records[difficulty] = new_record
-            self.save_records()
+            self._records[difficulty] = new_record
+            self._save()
             
             return True, previous_record
         
@@ -104,19 +104,15 @@ class HallOfFame:
     
     def get_best_time(self, difficulty: str) -> Optional[HighScore]:
         """Get best time for a difficulty"""
-        return self.records.get(difficulty)
-    
-    def get_all_records(self) -> Dict[str, HighScore]:
-        """Get all records"""
-        return self.records.copy()
+        return self._records.get(difficulty)
     
     def get_records_summary(self) -> str:
         """Get a summary string of all records"""
-        if not self.records:
+        if not self._records:
             return "No records yet!"
         
         summary = "🏆 Hall of Fame:\n"
-        for difficulty, record in self.records.items():
+        for difficulty, record in self._records.items():
             mins = record.time_seconds // 60
             secs = record.time_seconds % 60
             time_str = f"{mins:02d}:{secs:02d}"

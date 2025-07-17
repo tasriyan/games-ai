@@ -1,7 +1,7 @@
 import logging
 import tkinter as tk
 
-from business_logic.event_dispatcher import Events, EventDispatcher, Component
+from minesweeper.game.event_dispatcher import Events, EventDispatcher, Component
 
 logger = logging.getLogger(__name__)
 
@@ -83,6 +83,3 @@ class CompanionSlider(Component):
             self._dispatcher.publish(Events.AI_DISABLED)
 
         logger.debug(f"AI toggled: {'enabled' if self.enabled else 'disabled'}")
-
-def add_companion_slider(root: tk.Tk, dispatcher, enabled) -> CompanionSlider:
-    return CompanionSlider(root, dispatcher, enabled)

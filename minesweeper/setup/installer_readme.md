@@ -4,14 +4,15 @@ This package contains everything you need to install and run the AI-Enhanced Min
 
 ## 📦 Package Contents
 
-| File | Description | Location |
-|------|-------------|----------|
-| `setup/install.bat` | **Windows Batch Installer** - Main installation script | Setup folder |
-| `play_game.bat` | **Game Activator** - Created by installer to launch the game | Setup folder |
-| `setup/uninstall.bat` | **Uninstaller** - Removes the game and its dependencies | Setup folder |
-| `requirements.txt` | **Dependencies List** - Python packages needed for the game | Game folder |
-| `main.py` | **Game Entry Point** - The main game file | Game folder |
-| `README.md` | **Game Documentation** - Information about the game | Game folder |
+| File                              | Description                                                      | Location |
+|-----------------------------------|------------------------------------------------------------------|----------|
+| `setup/install.bat`               | **Windows Batch Installer** - Main installation script           | Setup folder |
+| `setup/llm_providers_config.json` | **LLM providers config** - add/remove an llm model or a provider | Setup folder |
+| `play_game.bat`                   | **Game Activator** - Created by installer to launch the game     | Setup folder |
+| `setup/uninstall.bat`             | **Uninstaller** - Removes the game and its dependencies          | Setup folder |
+| `requirements.txt`                | **Dependencies List** - Python packages needed for the game      | Game folder |
+| `main.py`                         | **Game Entry Point** - The main game file                        | Game folder |
+| `README.md`                       | **Game Documentation** - Information about the game              | Game folder |
 
 ## 🚀 Quick Start
 
@@ -19,7 +20,7 @@ This package contains everything you need to install and run the AI-Enhanced Min
 1. **Navigate to the setup folder**
 2. **Double-click `install.bat`**
 3. **Follow the prompts**
-4. **Double-click `setup/play_game.bat` to start playing**
+4. **Double-click `play_game.bat` to start playing**
 
 ## 📋 Prerequisites
 
@@ -51,7 +52,7 @@ After installation, you can start the game by:
 
 ## 🤖 AI Configuration
 
-The game supports multiple AI providers:
+The game supports multiple AI providers (`setup/llm_providers_config.json` file lists the providers with their models):
 
 ### Free Option: Ollama (Recommended)
 1. Install [Ollama](https://ollama.ai/) locally
@@ -97,7 +98,7 @@ To remove the game:
 1. **Run `setup/uninstall.bat`**
 2. **Or manually delete:**
    - `venv` folder (virtual environment in game directory)
-   - `setup/play_game.bat` (game activator)
+   - `play_game.bat` (game activator)
    - Desktop shortcut (if created)
 
 **Note:** Game source files (main.py, README.md, etc.) and setup files are not removed by the uninstaller.
@@ -108,16 +109,17 @@ After installation, your game folder will look like:
 ```
 games-ai
 ├──minesweeper/
-   ├── main.py                    # Game entry point
-   ├── requirements.txt           # Dependencies
-   ├── README.md                 # Game documentation
-   ├── venv/                     # Virtual environment (created by installer)
-   ├── setup/                    # Setup folder
-   │   ├── install.bat           # Batch installer
-   │   ├── install.ps1           # PowerShell installer
-   │   ├── play_game.bat         # Game launcher (created by installer)
-   │   └── uninstall.bat         # Uninstaller
-   └── [other game files]        # UI, AI, and business logic files
+   ├── main.py                         # Game entry point
+   ├── requirements.txt                # Dependencies
+   ├── README.md                       # Game documentation
+   ├── venv/                           # Virtual environment (created by installer)
+   ├── setup/                          # Setup folder
+   │   ├── install.bat                 # Batch installer
+   │   ├── minesweeper_icon.ico        # Shortcut icon
+   │   ├── play_game.bat               # Game launcher (created by installer)
+   │   ├── uninstall.bat               # Uninstaller
+   │   └── llm_providers_config.json   # setup file for all your llm providers
+   └── [other game files]              # UI, AI, and business logic files
 ```
 
 ## 🔧 Advanced Usage
@@ -151,18 +153,8 @@ pip install -e .
 pip install -r requirements-dev.txt  # if available
 ```
 
-## 📞 Support
-
-If you encounter issues:
-1. Check the troubleshooting section above
-2. Review the console output for error messages
-3. Make sure all prerequisites are met
-4. Try running the installer as administrator
-
 ## 🌍 Environmental Note
 
 **Environmental Impact**: Every time an LLM runs, it consumes resources and pollutes the environment. Please use a local small language model (SLM) with [Ollama](https://ollama.ai/library)! There are plenty of models available that can handle these basic chat tasks and run efficiently on CPU. Or simply turn the AI off and enjoy the game in its traditional form.
 
 ---
-
-**Enjoy your AI-Enhanced Minesweeper experience! 🎮💣**

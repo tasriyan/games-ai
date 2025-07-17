@@ -6,12 +6,14 @@ from typing_extensions import TypedDict
 
 from langgraph.graph import StateGraph, END
 
-from ai.llm.base_provider import BaseProvider, DefaultProvider
-from ai.llm.provider_factory import create_llm_provider, create_llm_provider_safe
-from ai.themes.creative_agent import CreativeAgent
-from ai.themes.theme_change_response import extract_theme_change, remove_theme_change_pattern
-from ai.scores.scores_tracking_agent import ScoresTrackingAgent
-from business_logic.event_dispatcher import Component, Events, EventDispatcher
+from minesweeper.ai.llm.base_provider import BaseProvider, DefaultProvider
+from minesweeper.ai.llm.provider_factory import create_llm_provider
+from minesweeper.ai.themes.creative_agent import CreativeAgent
+from minesweeper.ai.themes.theme_change_response import extract_theme_change, remove_theme_change_pattern
+from minesweeper.ai.scores.scores_tracking_agent import ScoresTrackingAgent
+from minesweeper.game.event_dispatcher import Component, Events, EventDispatcher, Event
+from minesweeper.game.game_config_manager import GameConfigManager
+from minesweeper.game.game_scores_manager import GameScoresManager
 
 logger = logging.getLogger(__name__)
 
@@ -31,11 +33,17 @@ class MultiAgentCoordinator(Component):
     
     def __init__(self,
                  dispatcher: EventDispatcher,
-                 llm_provider: BaseProvider):
+                 llm_provider: BaseProvider,
+                 game_mgr: GameConfigManager,
+                 scores_mgr: GameScoresManager):
         logger.info("=== INITIALIZING LANGGRAPH MULTI-AGENT COORDINATOR ===")
         super().__init__(dispatcher)
 
-        self._setup(llm_provider)
+        self._llm_provider = llm_provider
+        self._game_mgr = game_mgr
+        self._scores_mgr = scores_mgr
+
+        self._setup()
 
         self.subscribe(Events.NEW_AI_CONFIG, self._on_new_config)
         self.subscribe(Events.AI_DISABLED, self._on_ai_disabled)
@@ -46,14 +54,14 @@ class MultiAgentCoordinator(Component):
     def set_as_active(self):
         self._on_ai_enabled(None)
 
-    def _setup(self, llm_provider: BaseProvider):
+    def _setup(self):
 
-        if isinstance(llm_provider, DefaultProvider):
+        if isinstance(self._llm_provider, DefaultProvider):
             return
 
         # Initialize agents
-        self.creative_agent = CreativeAgent(llm_provider)
-        self.scores_agent = ScoresTrackingAgent(llm_provider)
+        self.creative_agent = CreativeAgent(self._llm_provider, self._game_mgr)
+        self.scores_agent = ScoresTrackingAgent(self._llm_provider, self._scores_mgr)
 
         # Setup LangGraph workflow
         self._setup_workflow()
@@ -255,10 +263,11 @@ class MultiAgentCoordinator(Component):
 
     def _on_new_config(self, event):
         """Handle AI settings change event"""
-        self._setup(create_llm_provider(
+        self._llm_provider = create_llm_provider(
                         provider = event.data.get('provider_name'),
                         api_key=event.data.get('api_key'),
-                        model=event.data.get('model')))
+                        model=event.data.get('model'))
+        self._setup()
     
     def _process_game_workflow(self, game_data: dict):
         """Process game won through workflow"""
@@ -284,26 +293,3 @@ class MultiAgentCoordinator(Component):
             self.publish(Events.AI_WROTE_SOMETHING, {
                 'message': "🎉 Great job! That was awesome! 🎉"
             })
-    
-    # def get_conversation_summary(self) -> str:
-    #     """Get conversation summary from creative agent"""
-    #     return self.creative_agent.get_conversation_summary()
-
-
-# Factory functions
-def create_multi_agent_coordinator(dispatcher: EventDispatcher,
-                                   provider: str,
-                                   model: str,
-                                   api_key: str) -> MultiAgentCoordinator:
-    """Create multi-agent coordinator with error handling"""
-    logger.info("🏭 CREATING MULTI-AGENT COORDINATOR")
-    try:
-        provider = create_llm_provider_safe(provider=provider, model=model, api_key=api_key)
-        coordinator = MultiAgentCoordinator(dispatcher, provider)
-        logger.info("✅ MULTI-AGENT COORDINATOR CREATED SUCCESSFULLY")
-        return coordinator
-    except Exception as e:
-        logger.error(f"💥 FAILED TO CREATE MULTI-AGENT COORDINATOR: {e}")
-        print(f"Failed to create multi-agent coordinator: {e}")
-        print("Make sure you have LangGraph and valid api key!")
-        raise

@@ -1,7 +1,7 @@
 import random
 import time
 import threading
-from business_logic.event_dispatcher import Component, Events, EventDispatcher
+from minesweeper.game.event_dispatcher import Component, Events, EventDispatcher
 
 
 class MockAIAgent(Component):

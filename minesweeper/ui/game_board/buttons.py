@@ -1,5 +1,6 @@
 import tkinter as tk
-from business_logic.event_dispatcher import Events
+
+from minesweeper.game.event_dispatcher import Events
 
 def add_toolbar_buttons(parent_frame: tk.Widget, dispatcher):
     """Add toolbar buttons with modern styling"""

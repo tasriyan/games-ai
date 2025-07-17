@@ -153,6 +153,16 @@ THEME_CHANGE: {{
 
         return system_prompt, greeting
 
+    def get_celebration_prompt(self, persona_name: str, persona_description: str = None) -> str:
+        """Generate celebration prompt for the persona"""
+        if persona_name in self.persona_configs:
+            config = self.persona_configs[persona_name]
+            description = config["persona_description"]
+        else:
+            description = persona_description or "A cheerful, supportive, loves to play with colors and to chat friend"
+
+        return f"You have this personality: {description}. Create brief, witty congratulatory messages for game wins. Keep it under 20 words and stay true to your character described above."
+
     def _customize_predefined_data(self, data: dict[str, str], config) -> Dict[str, str]:
         return {
             "player_name": data["player_name"],
@@ -172,13 +182,3 @@ THEME_CHANGE: {{
             "companion_name": data["persona"],
             "companion_description": companion_description,
         }
-
-    def get_celebration_prompt(self, persona_name: str, persona_description: str = None) -> str:
-        """Generate celebration prompt for the persona"""
-        if persona_name in self.persona_configs:
-            config = self.persona_configs[persona_name]
-            description = config["persona_description"]
-        else:
-            description = persona_description or "A cheerful, supportive, loves to play with colors and to chat friend"
-
-        return f"You have this personality: {description}. Create brief, witty congratulatory messages for game wins. Keep it under 20 words and stay true to your character described above."

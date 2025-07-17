@@ -2,8 +2,8 @@ import tkinter as tk
 from tkinter import scrolledtext
 from datetime import datetime
 
-from business_logic.game_config_manager import get_game_config_manager
-from business_logic.event_dispatcher import Component, Events, EventDispatcher
+from minesweeper.game.event_dispatcher import Component, Events, EventDispatcher
+from minesweeper.game.game_config_manager import GameConfigManager
 
 
 class ChatPanel(Component):
@@ -13,11 +13,11 @@ class ChatPanel(Component):
     Subscribes to: ai-wrote-something
     """
 
-    def __init__(self, parent_frame: tk.Widget, dispatcher: EventDispatcher, enabled: bool):
+    def __init__(self, parent_frame: tk.Widget, dispatcher: EventDispatcher, game_mgr: GameConfigManager, enabled: bool):
         super().__init__(dispatcher)
 
-        self._game_config_manager = get_game_config_manager()
-        self._companion = self._game_config_manager.get_persona()
+        self._game_mgr = game_mgr
+        self._companion = self._game_mgr.get_persona()
 
         self.container = tk.Frame(parent_frame, bg='#F5F5F5')
         self.frame = tk.Frame(self.container, width=380, bg='#FFFFFF', relief=tk.RIDGE, bd=1)
@@ -88,7 +88,7 @@ class ChatPanel(Component):
         send_btn.pack(side=tk.RIGHT)
 
         # Welcome message
-        self._add_message(self._companion, self._game_config_manager.get_greeting_message())
+        self._add_message(self._companion, self._game_mgr.get_greeting_message())
 
     def _on_send_message(self, event=None):
         message = self.input_entry.get().strip()
@@ -140,7 +140,4 @@ class ChatPanel(Component):
     def _on_new_ai_config(self, event):
         if self._companion != event.data["persona"]:
             self._companion = event.data["persona"]
-            self._add_message(self._companion, self._game_config_manager.get_greeting_message())
-
-def add_chat_panel(root: tk.Tk, dispatcher, enabled: bool) -> ChatPanel:
-    return ChatPanel(root, dispatcher, enabled)
+            self._add_message(self._companion, self._game_mgr.get_greeting_message())

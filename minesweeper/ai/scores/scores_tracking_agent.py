@@ -3,10 +3,10 @@ import logging
 from langchain.agents import create_react_agent, AgentExecutor
 from langchain_core.prompts import PromptTemplate
 
-from ai.llm.base_provider import BaseProvider
-from ai.scores.score_tracking_tools import create_hall_of_fame_tools
-from ai.scores.tools_response import is_record_achieved
-from business_logic.hall_of_fame import HallOfFame
+from minesweeper.ai.llm.base_provider import BaseProvider
+from minesweeper.ai.scores.score_tracking_tools import create_score_tools
+from minesweeper.ai.scores.tools_response import is_record_achieved
+from minesweeper.game.game_scores_manager import GameScoresManager
 
 logger = logging.getLogger(__name__)
 
@@ -18,7 +18,7 @@ class ScoresTrackingAgent:
     - Any future tool-based functionality
     """
 
-    def __init__(self, llm_provider: BaseProvider):
+    def __init__(self, llm_provider: BaseProvider, scores_mgr: GameScoresManager):
         self._llm_provider = llm_provider
         self._meta = {
             "temperature": 0.3,
@@ -26,8 +26,8 @@ class ScoresTrackingAgent:
         }
 
         # Setup tools
-        self.hall_of_fame = HallOfFame()
-        self.tools = create_hall_of_fame_tools(self.hall_of_fame)
+        self._scores_mgr = scores_mgr
+        self.tools = create_score_tools(self._scores_mgr)
 
         # Setup ReAct agent
         self._setup_react_agent()

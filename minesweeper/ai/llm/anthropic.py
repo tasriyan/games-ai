@@ -5,7 +5,7 @@ from langchain_anthropic import ChatAnthropic
 from langchain_core.language_models import BaseLanguageModel
 from langchain_core.messages import AIMessage
 
-from ai.llm.base_provider import BaseProvider, LLMMessage
+from .base_provider import BaseProvider, LLMMessage
 
 logger = logging.getLogger(__name__)
 

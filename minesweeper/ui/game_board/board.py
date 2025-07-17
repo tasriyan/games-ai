@@ -1,7 +1,8 @@
 import tkinter as tk
 import random
 from typing import List, Dict
-from business_logic.event_dispatcher import Component, Events, EventDispatcher
+
+from minesweeper.game.event_dispatcher import Component, Events, EventDispatcher
 
 class Cell(tk.Button):
     """Board cell that knows its state"""
@@ -296,7 +297,3 @@ class Board(Component):
         """Get remaining mine count for display"""
         flagged_count = sum(1 for row in self.cells for cell in row if cell.is_flagged)
         return self.mines - flagged_count
-
-
-def add_game_board(root: tk.Tk, dispatcher) -> Board:
-    return Board(root, dispatcher)

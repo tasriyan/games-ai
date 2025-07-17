@@ -2,21 +2,21 @@ import tkinter as tk
 from tkinter import messagebox
 import logging
 
-from ai.llm.connection_tests import test_api_connection_with_provider
-from business_logic.game_config_manager import get_game_config_manager
-from business_logic.event_dispatcher import (
+from minesweeper.ai.llm.connection_tests import test_api_connection_with_provider
+from minesweeper.game.game_config_manager import GameConfigManager
+from minesweeper.game.llm_config_manager import LLMConfigManager
+from minesweeper.game.event_dispatcher import (
     EventDispatcher,
     Events)
-from business_logic.llm_config_manager import get_llm_config_manager
-from ui.game_settings.ai_model import AIModel
-from ui.game_settings.ai_apikey import AIApiKey
-from ui.game_settings.ai_persona import AIPersona
-from ui.game_settings.player import Player
-from ui.game_settings.buttons import (
+from minesweeper.ui.game_settings.ai_model import AIModel
+from minesweeper.ui.game_settings.ai_apikey import AIApiKey
+from minesweeper.ui.game_settings.ai_persona import AIPersona
+from minesweeper.ui.game_settings.player import Player
+from minesweeper.ui.game_settings.buttons import (
     TestConnectionButtonWidget,
     SaveButtonWidget,
     CancelButtonWidget)
-from ui.game_settings.dialog_layout import (
+from minesweeper.ui.game_settings.dialog_layout import (
     create_main_frame,
     create_player_frame,
     create_ai_frame,
@@ -32,11 +32,14 @@ class SettingsDialog:
     Dialog for configuring AI settings with LLM provider support
     """
 
-    def __init__(self, parent: tk.Tk, dispatcher: EventDispatcher):
+    def __init__(self, parent: tk.Tk,
+                 dispatcher: EventDispatcher,
+                 game_mgr: GameConfigManager,
+                 llm_mgr: LLMConfigManager):
         self.parent = parent
         self._dispatcher = dispatcher
-        self._game_config_manager = get_game_config_manager()
-        self._llm_config_manager = get_llm_config_manager()
+        self._game_mgr = game_mgr
+        self._llm_mgr = llm_mgr
         self._dialog = None
 
         # Available personas
@@ -104,7 +107,7 @@ class SettingsDialog:
         ai_config_frame = create_ai_config_frame(ai_frame)
 
         # Pass the LLM config manager to AIModel widget
-        self.ai_model_widget = AIModel(ai_config_frame)
+        self.ai_model_widget = AIModel(ai_config_frame, self._llm_mgr)
         self.ai_model_widget.add()
 
         self.api_key_widget = AIApiKey(ai_config_frame)
@@ -127,21 +130,21 @@ class SettingsDialog:
     def _load_current_settings(self):
         try:
             # Set player
-            player_name, player_descr = self._game_config_manager.get_player()
+            player_name, player_descr = self._game_mgr.get_player()
             self.player_widget.load(player_name, player_descr)
 
             # Set provider and model
-            provider = self._game_config_manager.get_llm_provider()
-            model = self._game_config_manager.get_model()
+            provider = self._game_mgr.get_llm_provider()
+            model = self._game_mgr.get_model()
             self.ai_model_widget.load(provider, model)
 
             # Set API key
-            api_key = self._game_config_manager.get_api_key()
+            api_key = self._game_mgr.get_api_key()
             self.api_key_widget.load(api_key)
 
             # Set persona
-            persona = self._game_config_manager.get_persona()
-            custom_persona = self._game_config_manager.get_custom_persona()
+            persona = self._game_mgr.get_persona()
+            custom_persona = self._game_mgr.get_custom_persona()
             self.ai_persona_widget.load(self.personas, persona, custom_persona)
 
             logger.info("Current settings loaded successfully")
@@ -228,7 +231,7 @@ class SettingsDialog:
 
             logger.info("Saving configuration")
             # Save the configuration
-            success = self._game_config_manager.save_config(
+            success = self._game_mgr.save(
                 player_name=player_name,
                 player_description=player_descr,
                 ai_enabled=True,
@@ -260,8 +263,3 @@ class SettingsDialog:
     def _on_cancel(self):
         logger.info("AI settings dialog cancelled")
         self._dialog.destroy()
-
-
-def open_game_settings_dialog(parent: tk.Tk, dispatcher: EventDispatcher):
-    dialog = SettingsDialog(parent, dispatcher)
-    dialog.show_dialog()

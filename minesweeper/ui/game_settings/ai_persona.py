@@ -2,7 +2,7 @@ import logging
 import tkinter as tk
 from tkinter import ttk
 
-from ui.game_settings.text_box_utils import fill
+from minesweeper.ui.game_settings.text_box_utils import fill
 
 logger = logging.getLogger(__name__)
 

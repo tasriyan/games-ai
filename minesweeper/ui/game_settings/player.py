@@ -1,6 +1,6 @@
 import tkinter as tk
 
-from ui.game_settings.text_box_utils import fill
+from minesweeper.ui.game_settings.text_box_utils import fill
 
 class Player:
     def __init__(self, frame: tk.Frame):
