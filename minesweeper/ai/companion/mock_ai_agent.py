@@ -6,7 +6,7 @@ from minesweeper.game.event_dispatcher import Component, Events, EventDispatcher
 
 class MockAIAgent(Component):
     """
-    Simple AI that detects mood and changes themes
+    Simple AI that detects mood and changes companion
     Publishes: color-theme-changed, ai-wrote-something
     Subscribes to: user-wrote-something, game-won, game-lost
     """
@@ -24,7 +24,7 @@ class MockAIAgent(Component):
             'bored': ['bored', 'boring', 'dull', 'exciting', 'fun', 'energetic']
         }
         
-        # Color themes
+        # Color companion
         self.themes = {
             'neutral': {
                 'unrevealed_bg': '#4682B4', 'unrevealed_fg': '#F0F8FF',

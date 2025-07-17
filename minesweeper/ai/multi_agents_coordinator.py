@@ -8,10 +8,10 @@ from langgraph.graph import StateGraph, END
 
 from minesweeper.ai.llm.base_provider import BaseProvider, DefaultProvider
 from minesweeper.ai.llm.provider_factory import create_llm_provider
-from minesweeper.ai.themes.creative_agent import CreativeAgent
-from minesweeper.ai.themes.theme_change_response import extract_theme_change, remove_theme_change_pattern
-from minesweeper.ai.scores.scores_tracking_agent import ScoresTrackingAgent
-from minesweeper.game.event_dispatcher import Component, Events, EventDispatcher, Event
+from minesweeper.ai.companion.companion_agent import CreativeAgent
+from minesweeper.ai.companion.theme_change_response import extract_theme_change, remove_theme_change_pattern
+from minesweeper.ai.scores.scores_agent import ScoresTrackingAgent
+from minesweeper.game.event_dispatcher import Component, Events, EventDispatcher
 from minesweeper.game.game_config_manager import GameConfigManager
 from minesweeper.game.game_scores_manager import GameScoresManager
 
@@ -100,7 +100,7 @@ class MultiAgentCoordinator(Component):
         logger.info("LangGraph workflow setup complete")
     
     def _creative_node(self, state: AgentState) -> AgentState:
-        """Creative agent node - handles mood and themes"""
+        """Creative agent node - handles mood and companion"""
         logger.info("🎨 CREATIVE NODE: Processing message")
         
         try:

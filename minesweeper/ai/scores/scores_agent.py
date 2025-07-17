@@ -4,11 +4,20 @@ from langchain.agents import create_react_agent, AgentExecutor
 from langchain_core.prompts import PromptTemplate
 
 from minesweeper.ai.llm.base_provider import BaseProvider
-from minesweeper.ai.scores.score_tracking_tools import create_score_tools
+from minesweeper.ai.scores.tools import HallOfFameTool
 from minesweeper.ai.scores.tools_response import is_record_achieved
 from minesweeper.game.game_scores_manager import GameScoresManager
 
 logger = logging.getLogger(__name__)
+
+def create_score_tools(scores_mgr: GameScoresManager) -> list:
+    """
+    Create all hall of fame related tools
+    Returns list of tools for the agent
+    """
+    return [
+        HallOfFameTool(hall_of_fame=scores_mgr)
+    ]
 
 class ScoresTrackingAgent:
     """

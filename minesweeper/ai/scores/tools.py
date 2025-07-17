@@ -156,15 +156,3 @@ class GetAllRecordsTool(BaseTool):
             return self.hall_of_fame.get_records_summary()
         except Exception as e:
             return f"Error getting records: {e}"
-
-
-def create_score_tools(scores_mgr: GameScoresManager) -> list:
-    """
-    Create all hall of fame related tools
-    Returns list of tools for the agent
-    """
-    return [
-        HallOfFameTool(hall_of_fame=scores_mgr),
-        GetBestTimeTool(scores_mgr),
-        GetAllRecordsTool(scores_mgr)
-    ]

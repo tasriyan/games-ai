@@ -5,6 +5,8 @@ from minesweeper.game.game_config_manager import GameConfigManager
 
 logger = logging.getLogger(__name__)
 
+CONTEXT_SIZE = 20
+
 class CreativeAgent:
     """
     Creative agent that handles:
@@ -37,6 +39,7 @@ class CreativeAgent:
         try:
             # Add to conversation history
             self.conversation_history.append({"role": "user", "content": message})
+            logger.info(f"Current conversation history: {self.conversation_history}")
 
             # Create conversation context
             context = self._build_context(message)
@@ -69,13 +72,14 @@ class CreativeAgent:
 
         if self.conversation_history:
             context += "Recent conversation:\n"
-            # Include last 6 messages for context
-            recent = self.conversation_history[-6:]
+            # Include last N messages for context
+            recent = self.conversation_history[-CONTEXT_SIZE:]
             for msg in recent:
                 role = "User" if msg["role"] == "user" else "AI"
                 context += f"{role}: {msg['content']}\n"
 
         context += f"\nCurrent mood: {self.current_mood}"
+        logger.info(f"Creative Agent context: '{context}'")
         return context
 
     def process_game_won(self, time_seconds: int, difficulty: str) -> str:

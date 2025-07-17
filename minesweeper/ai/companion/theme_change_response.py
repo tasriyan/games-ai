@@ -41,6 +41,9 @@ def remove_theme_change_pattern(response: str) -> str:
 def _validate_json_format(response) -> tuple:
     theme_start = response.find('THEME_CHANGE:')
     if theme_start == -1:
+        theme_start = response.find('THEMECHANGE:')
+
+    if theme_start == -1:
         return -1, -1, -1
 
     json_start = response.find('{', theme_start)
