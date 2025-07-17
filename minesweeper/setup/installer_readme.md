@@ -119,6 +119,9 @@ games-ai
    │   ├── play_game.bat               # Game launcher (created by installer)
    │   ├── uninstall.bat               # Uninstaller
    │   └── llm_providers_config.json   # setup file for all your llm providers
+   ├── save/                           # player profile and saved scores
+   │   ├── game.json                   # player game settings
+   │   └── scores.json                 # game scores
    └── [other game files]              # UI, AI, and business logic files
 ```
 

@@ -43,8 +43,8 @@ I created this project to learn about programming AI agents for my [Hugging Face
    # in powershell:
    
    # Clone the repository
-   gh repo clone tasriyan/games-minesweeper minesweeper-ai
-   cd minesweeper-ai
+   gh repo clone https://github.com/tasriyan/games-ai games-ai
+   cd games-ai/minesweeper
 
    # Create virtual environment (recommended)
    python -m venv venv
