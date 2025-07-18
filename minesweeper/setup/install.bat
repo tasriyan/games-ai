@@ -132,7 +132,9 @@ echo.
 echo echo Starting AI-Enhanced Minesweeper...
 echo echo.
 echo cd /d "%%GAME_DIR%%"
-echo python main.py
+echo cd ..
+echo echo.
+echo python -m minesweeper.main
 echo.
 echo :: Handle any errors
 echo if errorlevel 1 ^(
