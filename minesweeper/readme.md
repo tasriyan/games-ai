@@ -6,10 +6,6 @@ A nostalgic Windows-style Minesweeper game with AI-powered features that enhance
 
 I created this project to learn about programming AI agents for my [Hugging Face Agents course](https://huggingface.co/learn/agents-course), and games are always a fun way to learn new concepts! 
 
-**Note**: While the chat companion that senses your mood and changes game colors accordingly adds genuine twist to the old game, using AI agents for simple score tracking is definitely wasteful overengineering. But hey, it was great practice for building multi-agent applications! 🤖
-
-**One more thing**: Every time an LLM runs, it consumes resources and pollutes the environment. It's also expensive - you have to pay for the pleasure of chatting with a robot! Please use a local small language model (SLM) with Ollama! There are [plenty of models available](https://ollama.ai/library) that can handle these basic chat tasks and run efficiently on CPU, and playing the game won't cost you dime! Or simply turn the AI off and enjoy the game in its traditional form.
-
 ## Features
 
 ### Classic Minesweeper
@@ -26,6 +22,11 @@ I created this project to learn about programming AI agents for my [Hugging Face
 - **Optional AI**: Turn off all AI features and play the classic game
 - **AI Configuration Required**: Set up your preferred AI provider in settings to enable AI features
 - **Multiple Providers**: Supports OpenAI, Anthropic Claude, and local Ollama models
+
+### ***Remarks about the features***
+While the chat companion that senses your mood and changes game colors accordingly adds genuine twist to the old game, using AI agents for simple score tracking is definitely wasteful overengineering. But hey, it was great practice for building multi-agent applications! 🤖
+
+**One more thing**: Every time an LLM runs inference, it consumes resources and pollutes the environment. It's also expensive - you have to pay for the pleasure of chatting with a robot! Please use a local small language model (SLM) with Ollama! There are [plenty of models available](https://ollama.ai/library) that can handle these basic chat tasks and run efficiently on CPU, and playing the game won't cost you dime! Or simply turn the AI off and enjoy the game in its traditional form.
 
 ## Installation & Setup
 
