@@ -9,14 +9,14 @@ Classic games reimagined with AI features for a more personal gaming experience.
 ## Requirements
 
 - Windows (local execution)
-- .NET [version you're using]
+- Python 3.13
 
 ## Getting Started
 
 Each game has its own folder with specific setup instructions. Clone the repo and check out individual game READMEs.
 
 ```bash
-git clone https://github.com/[your-username]/games-ai.git
+git clone https://github.com/tasriyan/games-ai.git
 cd games-ai
 ```
 
@@ -27,6 +27,9 @@ More classic games with AI enhancements coming soon.
 ## Why AI?
 
 Experimenting with how small AI features can make familiar games feel more engaging and personalized without changing core gameplay.
+
+### License
+All the projects in this repository are licensed under the MIT License. See the [LICENSE](./LICENSE) file for details.
 
 ---
 
