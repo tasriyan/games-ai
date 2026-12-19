@@ -12,7 +12,9 @@ logger = logging.getLogger(__name__)
 class OllamaSMLProvider(BaseProvider):
     """Ollama Small Language Model Provider implementation"""
 
-    def __init__(self, base_url: str = "http://localhost:11434", model: str = "llama2"):
+    # 127.0.0.1, not "localhost": on Windows "localhost" is tried over IPv6 first, and every call
+    # waits about two seconds for that to fail before it reaches Ollama.
+    def __init__(self, base_url: str = "http://127.0.0.1:11434", model: str = "llama2"):
         self.base_url = base_url
         self.model = model
         self._llm_cache = {}

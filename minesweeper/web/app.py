@@ -1,0 +1,363 @@
+"""
+A small local web server for the hotel screen, built on the standard library only.
+
+- Serves the page and its files from minesweeper/web/static.
+- /api/events is a one-way stream (server-sent events) that carries the companion's words to the page.
+- /api/<action> takes what the player does.
+- Listens on 127.0.0.1 only. Every /api call needs the key that is written into the page when it is
+  served, so another web page open in the same browser cannot drive the game or read its settings.
+- Opens the page in its own window, and stops when that window is closed.
+"""
+import hmac
+import json
+import logging
+import os
+import queue
+import secrets
+import subprocess
+import threading
+import time
+import urllib.request
+import webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
+
+from minesweeper.web.bridge import HotelBridge
+from minesweeper.web.prefs import HotelPrefs
+
+logger = logging.getLogger(__name__)
+
+APP_ID = "ai-minesweeper-hotel"
+DEFAULT_PORT = 47613
+STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
+ICON_FILE = os.path.join(os.path.dirname(STATIC_DIR), "..", "setup", "minesweeper_icon.ico")
+HEARTBEAT_SECONDS = 1.0     # how often the stream is poked, which is also how fast a closed window is noticed
+CLOSE_GRACE_SECONDS = 3.0   # a reload reconnects well inside this
+MAX_BODY = 64 * 1024
+
+CONTENT_TYPES = {
+    ".html": "text/html; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".svg": "image/svg+xml",
+    ".ico": "image/x-icon",
+    ".woff2": "font/woff2",
+}
+
+
+class Hub:
+    """Fans messages out to every open page."""
+
+    def __init__(self):
+        self._clients = set()
+        self._lock = threading.Lock()
+        self.on_change = None
+        self.ever_connected = False
+
+    def add(self) -> queue.Queue:
+        q = queue.Queue(maxsize=200)
+        with self._lock:
+            self._clients.add(q)
+            self.ever_connected = True
+        self._changed()
+        return q
+
+    def remove(self, q):
+        with self._lock:
+            self._clients.discard(q)
+        self._changed()
+
+    def count(self) -> int:
+        with self._lock:
+            return len(self._clients)
+
+    def send(self, event: str, data: dict):
+        payload = json.dumps(data, ensure_ascii=False)
+        with self._lock:
+            clients = list(self._clients)
+        for q in clients:
+            try:
+                q.put_nowait((event, payload))
+            except queue.Full:
+                pass
+
+    def _changed(self):
+        count = self.count()
+        logger.info(f"Game windows open: {count}")
+        if self.on_change:
+            self.on_change(count)
+
+
+class _Server(ThreadingHTTPServer):
+    daemon_threads = True
+    # On Windows "reuse address" lets a second program take a port that is already in use. Never do that.
+    allow_reuse_address = False
+
+
+class _Handler(BaseHTTPRequestHandler):
+    server_version = "AIMinesweeper"
+
+    # ---- plumbing
+
+    def log_message(self, fmt, *args):
+        logger.debug("%s - %s", self.address_string(), fmt % args)
+
+    @property
+    def app(self) -> "HotelApp":
+        return self.server.app
+
+    def _host_ok(self) -> bool:
+        return self.headers.get("Host", "") in self.app.hosts
+
+    def _key_ok(self, query: dict) -> bool:
+        given = self.headers.get("X-Hotel-Key") or (query.get("k") or [""])[0]
+        return hmac.compare_digest(given.encode(), self.app.key.encode())
+
+    def _send(self, status: int, body: bytes, content_type: str):
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _json(self, data, status: int = 200):
+        self._send(status, json.dumps(data, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8")
+
+    def _refuse(self, status: int, why: str):
+        self._json({"ok": False, "error": why}, status)
+
+    # ---- GET
+
+    def do_GET(self):
+        try:
+            if not self._host_ok():
+                return self._refuse(403, "Wrong host.")
+            url = urlsplit(self.path)
+            query = parse_qs(url.query)
+            path = url.path
+
+            if path in ("/", "/index.html"):
+                return self._page()
+            if path.startswith("/static/"):
+                return self._file(os.path.join(STATIC_DIR, *path[len("/static/"):].split("/")), STATIC_DIR)
+            if path == "/favicon.ico":
+                return self._file(ICON_FILE, os.path.dirname(ICON_FILE))
+            if path == "/api/ping":
+                return self._json({"app": APP_ID})
+            if not path.startswith("/api/"):
+                return self._refuse(404, "Not found.")
+            if not self._key_ok(query):
+                return self._refuse(403, "Missing key.")
+            if path == "/api/state":
+                return self._json(self.app.bridge.state())
+            if path == "/api/events":
+                return self._events()
+            return self._refuse(404, "Not found.")
+        except (ConnectionError, OSError):
+            pass
+        except Exception as e:
+            logger.error(f"Error handling GET {self.path}: {e}", exc_info=True)
+
+    def _page(self):
+        with open(os.path.join(STATIC_DIR, "index.html"), "r", encoding="utf-8") as f:
+            html = f.read().replace("__HOTEL_KEY__", self.app.key)
+        self._send(200, html.encode("utf-8"), CONTENT_TYPES[".html"])
+
+    def _file(self, filename: str, inside: str):
+        real = os.path.realpath(filename)
+        ext = os.path.splitext(real)[1].lower()
+        if (os.path.commonpath([real, os.path.realpath(inside)]) != os.path.realpath(inside)
+                or ext not in CONTENT_TYPES or not os.path.isfile(real)):
+            return self._refuse(404, "Not found.")
+        with open(real, "rb") as f:
+            self._send(200, f.read(), CONTENT_TYPES[ext])
+
+    def _events(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        q = self.app.hub.add()
+        try:
+            self.wfile.write(b": hello\n\n")
+            while not self.app.stopping.is_set():
+                try:
+                    event, payload = q.get(timeout=HEARTBEAT_SECONDS)
+                except queue.Empty:
+                    self.wfile.write(b": beat\n\n")
+                    continue
+                self.wfile.write(f"event: {event}\ndata: {payload}\n\n".encode("utf-8"))
+        except (ConnectionError, OSError):
+            pass
+        finally:
+            self.app.hub.remove(q)
+
+    # ---- POST
+
+    def do_POST(self):
+        try:
+            url = urlsplit(self.path)
+            if not self._host_ok():
+                return self._refuse(403, "Wrong host.")
+            origin = self.headers.get("Origin")
+            if origin and origin not in self.app.origins:
+                return self._refuse(403, "Wrong origin.")
+            if not self._key_ok({}):
+                return self._refuse(403, "Missing key.")
+            length = int(self.headers.get("Content-Length") or 0)
+            if length > MAX_BODY:
+                return self._refuse(413, "Too large.")
+            try:
+                data = json.loads(self.rfile.read(length) or b"{}")
+            except ValueError:
+                return self._refuse(400, "Not JSON.")
+            if not isinstance(data, dict):
+                return self._refuse(400, "Not an object.")
+
+            action = url.path[len("/api/"):] if url.path.startswith("/api/") else ""
+            handler = self.app.actions.get(action)
+            if handler is None:
+                return self._refuse(404, "Not found.")
+            self._json(handler(data))
+        except (ConnectionError, OSError):
+            pass
+        except Exception as e:
+            logger.error(f"Error handling POST {self.path}: {e}", exc_info=True)
+            try:
+                self._refuse(500, "Something went wrong in the game. See the console window.")
+            except Exception:
+                pass
+
+
+class HotelApp:
+    def __init__(self, dispatcher, llm_mgr, game_mgr, scores_mgr, save_dir: str,
+                 port: int = DEFAULT_PORT, open_browser: bool = True, auto_exit: bool = True):
+        self.key = secrets.token_urlsafe(24)
+        self.hub = Hub()
+        self.stopping = threading.Event()
+        self._port = port
+        self._open_browser = open_browser
+        self._auto_exit = auto_exit
+        self._httpd = None
+        self.hosts = set()
+        self.origins = set()
+
+        self.bridge = HotelBridge(dispatcher, llm_mgr, game_mgr, scores_mgr,
+                                  HotelPrefs(os.path.join(save_dir, "hotel.json")), self.hub.send)
+        b = self.bridge
+        self.actions = {
+            "new-game": lambda d: b.new_game(str(d.get("size", "")), _int(d.get("game"))),
+            "won": lambda d: b.won(str(d.get("size", "")), _int(d.get("seconds")), _int(d.get("game"))),
+            "moment": lambda d: b.moment(str(d.get("beat", "")), d.get("facts") if isinstance(d.get("facts"), dict) else {},
+                                         _int(d.get("game")), str(d.get("line", ""))),
+            "chat": lambda d: b.chat(d.get("message", ""), str(d.get("line", ""))),
+            "ai": lambda d: b.set_ai(bool(d.get("enabled"))),
+            "sky": lambda d: b.set_sky(str(d.get("sky", ""))),
+            "prefs": lambda d: b.set_prefs(d),
+            "settings": lambda d: b.save_settings(d),
+            "test-connection": lambda d: b.test_connection(d),
+            "quit": lambda d: self._quit(),
+        }
+        self.hub.on_change = self._clients_changed
+
+    # ---- lifecycle
+
+    def run(self) -> int:
+        if self._already_running(self._port):
+            url = f"http://127.0.0.1:{self._port}/"
+            logger.info(f"The game is already running. Opening another window on {url}")
+            if self._open_browser:
+                open_window(url)
+            return 0
+
+        self._httpd = self._bind(self._port)
+        self._httpd.app = self
+        port = self._httpd.server_address[1]
+        self.hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
+        self.origins = {f"http://{h}" for h in self.hosts}
+        url = f"http://127.0.0.1:{port}/"
+
+        threading.Thread(target=self._httpd.serve_forever, daemon=True).start()
+        self.bridge.start()
+
+        print(f"\n  AI Minesweeper is running at {url}")
+        print("  Close the game window to stop it (or press Ctrl+C here).\n")
+        if self._open_browser:
+            how = open_window(url)
+            logger.info(f"Opened the game window with {how}")
+
+        try:
+            while not self.stopping.wait(0.5):
+                pass
+        except KeyboardInterrupt:
+            logger.info("Interrupted from the console")
+        self.stopping.set()
+        self.hub.send("bye", {})
+        time.sleep(0.3)
+        self._httpd.shutdown()
+        self._httpd.server_close()
+        logger.info("AI Minesweeper stopped")
+        return 0
+
+    def _bind(self, port: int) -> ThreadingHTTPServer:
+        try:
+            return _Server(("127.0.0.1", port), _Handler)
+        except OSError as e:
+            logger.warning(f"Port {port} is taken ({e}); using a free one instead")
+            return _Server(("127.0.0.1", 0), _Handler)
+
+    @staticmethod
+    def _already_running(port: int) -> bool:
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/ping", timeout=0.6) as r:
+                return json.loads(r.read()).get("app") == APP_ID
+        except Exception:
+            return False
+
+    def _clients_changed(self, count: int):
+        """When the last window has been closed for a few seconds, stop."""
+        if count or not self._auto_exit or not self.hub.ever_connected or self.stopping.is_set():
+            return
+
+        def check():
+            if self.hub.count() == 0:
+                logger.info("The game window was closed")
+                self.stopping.set()
+
+        timer = threading.Timer(CLOSE_GRACE_SECONDS, check)
+        timer.daemon = True
+        timer.start()
+
+    def _quit(self) -> dict:
+        timer = threading.Timer(0.2, self.stopping.set)
+        timer.daemon = True
+        timer.start()
+        return {"ok": True}
+
+
+def _int(value, default: int = 0) -> int:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def open_window(url: str) -> str:
+    """Open the game in a window of its own (Edge or Chrome 'app' window), or failing that a browser tab."""
+    roots = [os.environ.get(name) for name in ("ProgramFiles(x86)", "ProgramFiles", "LocalAppData")]
+    candidates = [("Microsoft Edge", os.path.join("Microsoft", "Edge", "Application", "msedge.exe")),
+                  ("Google Chrome", os.path.join("Google", "Chrome", "Application", "chrome.exe"))]
+    for name, tail in candidates:
+        for root in roots:
+            exe = os.path.join(root, tail) if root else ""
+            if exe and os.path.isfile(exe):
+                try:
+                    subprocess.Popen([exe, f"--app={url}", "--window-size=1280,900"],
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    return name
+                except OSError as e:
+                    logger.warning(f"Could not start {name}: {e}")
+    webbrowser.open(url)
+    return "your default browser"

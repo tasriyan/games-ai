@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Minesweeper</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/static/hotel.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <symbol id="i-ghost" viewBox="0 0 24 24"><path d="M12 2.2c-4.5 0-8 3.4-8 7.9v11.2l2.7-2.1 2.6 2.1 2.7-2.1 2.7 2.1 2.6-2.1 2.7 2.1V10.1c0-4.5-3.5-7.9-8-7.9z" fill="#fff"/><circle cx="9" cy="10" r="1.7" fill="#1b2046"/><circle cx="15" cy="10" r="1.7" fill="#1b2046"/><ellipse cx="12" cy="14.4" rx="1.7" ry="2.1" fill="#1b2046"/></symbol>
+</defs></svg>
+
+<div class="app">
+  <!-- The scene: sky, billboard, building, street -->
+  <main class="hotel" id="hotel" data-mood="night">
+    <div class="stars" id="h-stars"></div>
+    <div class="moon"></div>
+    <div class="wx"></div>
+    <div class="skyline" id="h-skyline"></div>
+
+    <div class="board" id="h-board" aria-live="polite">
+      <span class="who" id="h-who">The hotel</span>
+      <p class="line" id="h-line">Opening up…</p>
+    </div>
+
+    <div class="building">
+      <div class="roofline">
+        <div class="neon" title="Ghosts not yet behind a curtain"><small>GHOSTS</small><b id="h-left">40</b></div>
+        <span class="posts" aria-hidden="true"></span>
+        <div class="neon cyan" id="h-clock"><small id="h-time-label">NIGHT</small><b id="h-time">00:00</b></div>
+      </div>
+      <div class="facade">
+        <div class="cornice"></div>
+        <div class="grid" id="h-grid" role="group" aria-label="The board, drawn as hotel windows"></div>
+        <div class="lobby">
+          <span class="awning" aria-hidden="true"></span><span class="door" aria-hidden="true"></span>
+          <span class="plaque" id="h-plaque" title="Your best time on this size"><small>BEST</small><b id="h-best">--:--</b><i id="h-gap" hidden></i></span>
+        </div>
+      </div>
+    </div>
+    <div class="street"></div>
+    <canvas class="fx" id="h-fx" aria-hidden="true"></canvas>
+  </main>
+
+  <!-- The desk: controls and chat -->
+  <aside class="desk">
+    <header class="desk-head">
+      <h1>AI Minesweeper <small>The hotel at night</small></h1>
+      <button class="btn" id="open-settings" type="button">Settings</button>
+    </header>
+
+    <section>
+      <div class="row">
+        <button class="btn primary big" id="h-new" type="button" title="F2">New game</button>
+        <label class="chip"><input type="checkbox" id="t-sound"><span>Sound</span></label>
+        <label class="chip" title="A plain click hangs a curtain. For touch screens."><input type="checkbox" id="t-flagmode"><span>Curtain mode</span></label>
+      </div>
+    </section>
+
+    <section>
+      <h2>Hotel size</h2>
+      <div class="chips">
+        <label class="chip"><input type="radio" name="size" value="9x9x10"><span>Inn 9 × 9</span></label>
+        <label class="chip"><input type="radio" name="size" value="16x16x40"><span>Hotel 16 × 16</span></label>
+        <label class="chip"><input type="radio" name="size" value="30x16x99"><span>Grand 30 × 16</span></label>
+      </div>
+    </section>
+
+    <section>
+      <h2>Sky</h2>
+      <div class="chips" id="skies">
+        <label class="chip"><input type="radio" name="sky" value="night"><span>Night</span></label>
+        <label class="chip"><input type="radio" name="sky" value="golden"><span>Sunset</span></label>
+        <label class="chip"><input type="radio" name="sky" value="snow"><span>Snow</span></label>
+        <label class="chip"><input type="radio" name="sky" value="rain"><span>Rain</span></label>
+        <label class="chip"><input type="radio" name="sky" value="carnival"><span>Carnival</span></label>
+      </div>
+    </section>
+
+    <section class="companion" aria-label="Companion">
+      <b id="c-name">Companion</b>
+      <label class="switch" title="Companion on or off"><input type="checkbox" id="c-on" role="switch" aria-label="Companion on"><span></span></label>
+      <small id="c-status">Off. The hotel is quiet.</small>
+    </section>
+
+    <section class="chat" id="chat">
+      <h2>Chat</h2>
+      <ol class="log" id="h-log" aria-live="polite"></ol>
+      <form class="say" id="say">
+        <input id="say-text" type="text" maxlength="500" autocomplete="off" aria-label="Say something to your companion" placeholder="Say something…">
+        <button class="btn" type="submit">Send</button>
+      </form>
+    </section>
+
+    <details class="how">
+      <summary>How to play</summary>
+      <p>Click a dark window to open the room. The number in a lit room says how many of its neighbours hide a ghost. Right-click, or press F on a window, to hang a red curtain on a room you think is haunted. Open every room without a ghost to win.</p>
+      <p id="how-chord">Click a number to open its neighbours once enough curtains are up around it.</p>
+      <p>Arrow keys move between windows. F2 starts a new game.</p>
+    </details>
+  </aside>
+</div>
+
+<!-- Settings -->
+<dialog id="settings" aria-labelledby="settings-title">
+  <form class="sheet" id="settings-form" method="dialog" novalidate>
+    <h2 id="settings-title">Settings</h2>
+
+    <fieldset>
+      <legend>You</legend>
+      <label class="field">Your name<input id="s-name" type="text" maxlength="60" autocomplete="off"></label>
+      <label class="field">About you <small>Your companion reads this.</small><textarea id="s-about" maxlength="600" rows="2"></textarea></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Companion</legend>
+      <label class="check"><input type="checkbox" id="s-ai"><span>Companion on<small>Off gives the plain, quiet game. No model is called.</small></span></label>
+      <div class="two">
+        <label class="field">Provider<select id="s-provider"></select></label>
+        <label class="field">Model<select id="s-model"></select></label>
+      </div>
+      <label class="field" id="s-key-field">API key<input id="s-key" type="password" autocomplete="off" spellcheck="false"><small id="s-key-hint"></small></label>
+      <label class="field">Persona<select id="s-persona"></select></label>
+      <label class="field" id="s-custom-field">Your own companion <small>Their name on the first line, then who they are and how they talk.</small><textarea id="s-custom" maxlength="2000" rows="5" placeholder="Luna, the drama queen husky&#10;Luna loves to howl and is a famous escape artist. She is fun, sweet and very dramatic."></textarea></label>
+      <div class="row">
+        <button class="btn" id="s-test" type="button">Test connection</button>
+        <span class="result" id="s-test-result" role="status"></span>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>House rules</legend>
+      <label class="check"><input type="checkbox" id="s-chord"><span>Click a number to open its neighbours<small>Works once the curtains around the number add up to it. A wrong curtain can cost you the game.</small></span></label>
+      <label class="check"><input type="checkbox" id="s-area"><span>First click always opens an area<small>Off: only the first room is sure to be safe, as the game has always played. Starts with your next game.</small></span></label>
+      <label class="check"><input type="checkbox" id="s-sound"><span>Sound</span></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Best times</legend>
+      <ul class="bests" id="s-bests"></ul>
+      <div class="row">
+        <button class="btn" id="s-preview" type="button">Show me a record night</button>
+        <span class="hint">Ends the current game. Saves nothing.</span>
+      </div>
+    </fieldset>
+
+    <div class="result bad" id="s-error" role="alert"></div>
+    <div class="actions">
+      <button class="btn" id="s-cancel" type="button">Cancel</button>
+      <button class="btn primary" id="s-save" type="submit">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="stopped" id="stopped" hidden><p>The game has stopped. Close this window and start it again.</p></div>
+
+<script>window.HOTEL_KEY = '__HOTEL_KEY__';</script>
+<script type="module" src="/static/app.js"></script>
+</body>
+</html>

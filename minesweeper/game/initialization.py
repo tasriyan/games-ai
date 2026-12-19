@@ -8,7 +8,13 @@ from minesweeper.game.llm_config_manager import LLMConfigManager
 
 logger = logging.getLogger(__name__)
 
-def initialize_managers(main_dir) -> (LLMConfigManager, GameConfigManager, GameScoresManager):
+def initialize_managers(main_dir, save_dir=None) -> (LLMConfigManager, GameConfigManager, GameScoresManager):
+    """save_dir, when given, is the one folder that holds game.json and scores.json (used for test runs)."""
+    if save_dir:
+        os.makedirs(save_dir, exist_ok=True)
+        return (_initialize_llm_config_manager(main_dir),
+                GameConfigManager(os.path.join(save_dir, "game.json")),
+                GameScoresManager(os.path.join(save_dir, "scores.json")))
     return _initialize_llm_config_manager(main_dir), _initialize_game_config_manager(main_dir), _initialize_scores_manager(main_dir)
 
 def _initialize_llm_config_manager(main_dir) -> LLMConfigManager:

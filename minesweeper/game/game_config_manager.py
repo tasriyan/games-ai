@@ -163,6 +163,32 @@ class GameConfigManager:
             self._current_config['ai']['celebration_prompt'] = prompt
         return prompt
 
+    # ---- Hotel screen ----
+
+    def is_ai_enabled(self) -> bool:
+        return bool(self._current_config.get('ai', {}).get('enabled', False))
+
+    def set_ai_enabled(self, enabled: bool) -> bool:
+        """Remember the companion on/off switch between sessions. Everything else in the file is kept."""
+        try:
+            self._current_config.setdefault('ai', {})['enabled'] = bool(enabled)
+            Path(self.config_file).parent.mkdir(parents=True, exist_ok=True)
+            with open(self.config_file, 'w', encoding='utf-8') as f:
+                json.dump(self._current_config, f, indent=2, ensure_ascii=False)
+            return True
+        except Exception as e:
+            logger.error(f"Error saving AI on/off state: {e}")
+            return False
+
+    def get_hotel_remark_prompt(self) -> str:
+        return self.persona_generator.get_hotel_remark_prompt(
+            self.get_persona(), self.get_custom_persona(), self.get_player()[0])
+
+    def get_hotel_chat_prompt(self) -> str:
+        name, description = self.get_player()
+        return self.persona_generator.get_hotel_chat_prompt(
+            self.get_persona(), self.get_custom_persona(), name, description)
+
     def has_valid_config(self) -> bool:
         api_key = self.get_api_key()
         model = self.get_model()

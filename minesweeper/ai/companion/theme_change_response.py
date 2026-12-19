@@ -14,6 +14,7 @@ def extract_theme_change(response: str) -> dict:
         # Convert to expected format
         if all(field in theme_data for field in ['mood', 'unrevealed_bg', 'numbers']):
             colors = {
+                'mood': str(theme_data['mood']).strip().lower(),
                 'unrevealed_bg': theme_data['unrevealed_bg'],
                 'unrevealed_fg': theme_data['unrevealed_fg'],
                 'empty_bg': theme_data['empty_bg'],

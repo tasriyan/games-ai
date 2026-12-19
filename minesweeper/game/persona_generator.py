@@ -163,6 +163,92 @@ THEME_CHANGE: {{
 
         return f"You have this personality: {description}. Create brief, witty congratulatory messages for game wins. Keep it under 20 words and stay true to your character described above."
 
+    # ---- Hotel screen: prompts built when they are needed, not stored in game.json ----
+
+    HOTEL_SCENE = ("The game is Minesweeper drawn as a hotel at night: covered tiles are dark windows, "
+                   "opened tiles are lit rooms, the mines are ghosts hiding in rooms, and flags are red curtains "
+                   "hung on rooms the player believes are haunted.")
+
+    def describe(self, persona_name: str, custom_description: str = "") -> str:
+        """The character description for a persona: the built-in one, or the player's own words."""
+        if persona_name in self.persona_configs:
+            return self.persona_configs[persona_name]["persona_description"]
+        lines = (custom_description or "").splitlines()
+        if lines and lines[0].strip() == persona_name:
+            lines = lines[1:]  # the first line of a custom persona is its name, which the prompt already has
+        custom = ' '.join(' '.join(lines).split())
+        if custom or custom_description:
+            return custom
+        return self.persona_configs["General friendly AI"]["persona_description"]
+
+    def get_hotel_remark_prompt(self, persona_name: str, custom_description: str, player_name: str) -> str:
+        """System prompt for one-line remarks about what just happened on the board."""
+        player = player_name or "the player"
+        return (
+            f"You are playing this character: {persona_name}. {self.describe(persona_name, custom_description)}\n\n"
+            f"You are keeping {player} company while they play a game. {self.HOTEL_SCENE}\n\n"
+            f"Each time, you are told one thing that just happened. Answer with ONE remark about it, in character, "
+            f"said straight to {player}.\n"
+            "Rules:\n"
+            "- At most 20 words. One or two short sentences.\n"
+            f"- Say \"you\". Never talk about {player} as \"she\", \"he\" or \"they\".\n"
+            "- Plain text only: no quotation marks, no emojis, no hashtags, no stage directions, no name label.\n"
+            "- Be specific: use the number or detail you were given.\n"
+            "- Do not explain the rules and do not give tips.\n"
+        )
+
+    def get_hotel_chat_prompt(self, persona_name: str, custom_description: str,
+                              player_name: str, player_description: str) -> str:
+        """System prompt for chat on the hotel screen. The mood is read separately, see get_mood_check_prompt."""
+        player = player_name or "the player"
+        about = f" {player} describes themself as: {' '.join(player_description.split())}." if player_description else ""
+        return (
+            f"You are playing this character: {persona_name}. {self.describe(persona_name, custom_description)}\n\n"
+            f"You are keeping {player} company while they play.{about} {self.HOTEL_SCENE}\n\n"
+            "How to talk:\n"
+            "- Stay in character. Reply in one or two short sentences, at most 30 words.\n"
+            "- When the player asks a question, answer it first. If the facts you are given hold the answer, "
+            "say the number.\n"
+            "- Offer opinions and observations. Do not interview the player.\n"
+            "- Plain text only: no quotation marks around the reply, no stage directions, no name label.\n"
+            "- Do not say the sky or the weather has changed unless you are told that it just did.\n"
+        )
+
+    # How each mood looks in the hotel's sky.
+    SKY_WORDS = {
+        "happy": "a golden sunset",
+        "peaceful": "slow falling snow",
+        "stressed": "slow falling snow",
+        "angry": "slow falling snow",
+        "sad": "rain on the glass",
+        "bored": "carnival lights",
+        "neutral": "a clear night",
+    }
+
+    def get_mood_check_prompt(self) -> str:
+        """System prompt for a one-word reading of the player's mood. Small models do this far more
+        reliably as its own tiny question than as a tag at the end of a chat reply."""
+        return (
+            "You label how the writer of a message feels. Answer with exactly one word: "
+            "none, happy, peaceful, sad, stressed, bored or angry.\n"
+            "Most messages are just talk about a game and show no feeling. For those the answer is none.\n"
+            "A greeting, a thank-you, a question or a request is not a feeling: the answer is none.\n\n"
+            "Examples:\n"
+            'Message: "hi, are you awake?"\nFeeling: none\n'
+            'Message: "good evening! how are you doing?"\nFeeling: none\n'
+            'Message: "can you sing me a song?"\nFeeling: none\n'
+            'Message: "which window should I open next?"\nFeeling: none\n'
+            'Message: "I can not stop smiling this morning"\nFeeling: happy\n'
+            'Message: "do you like this hotel?"\nFeeling: none\n'
+            'Message: "everything is too much right now"\nFeeling: stressed\n'
+            'Message: "ok, new game"\nFeeling: none\n'
+            'Message: "I miss my old friends so much"\nFeeling: sad\n'
+            'Message: "that was a close one"\nFeeling: none\n'
+            'Message: "there is nothing to do, I am so dull"\nFeeling: bored\n'
+            'Message: "stop it, you make me so mad"\nFeeling: angry\n'
+            'Message: "I only want some quiet, a slow evening"\nFeeling: peaceful'
+        )
+
     def _customize_predefined_data(self, data: dict[str, str], config) -> Dict[str, str]:
         return {
             "player_name": data["player_name"],

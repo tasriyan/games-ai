@@ -1,0 +1,222 @@
+/* AI Minesweeper: the hotel at night.
+   Layout: the hotel scene fills the window, with the desk (controls and chat) down the right side.
+   Fonts are the ones Windows ships, so the game looks the same with no network. */
+:root {
+  color-scheme: dark;
+  --page: #12101b;
+  --panel: #1b1828;
+  --panel2: #242036;
+  --line: #322d45;
+  --ink: #f0ecf8;
+  --muted: #aaa3c0;
+  --light: #ffcc66;
+  --rose: #ff7cc6;
+  --display: 'Bahnschrift', 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  --body: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 var(--body); overflow: hidden; }
+button, input, select, textarea { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+
+.app { display: grid; grid-template-columns: minmax(0, 1fr) 340px; height: 100vh; }
+
+/* ───────── The scene ───────── */
+.hotel {
+  --sky1: #0a0922; --sky2: #241a55; --sky3: #6a3276; --stars: 1; --moon: #fdf3d0; --moonglow: #fdf3d066;
+  --brick: #2c2346; --brick2: #261d3d; --trim: #4c3c6a; --far: #171230; --farlight: #ffd98a55;
+  position: relative; isolation: isolate; overflow: hidden; height: 100%; padding: 18px 18px 0;
+  display: flex; flex-direction: column; justify-content: flex-end;
+  background: linear-gradient(var(--sky1), var(--sky2) 58%, var(--sky3));
+  transition: background .8s;
+}
+.hotel[data-mood="golden"] { --sky1: #3d2b70; --sky2: #cf5a7c; --sky3: #ffb45e; --stars: .12; --moon: #ffe08a; --moonglow: #ffb45ecc; --brick: #4a2d52; --brick2: #402647; --trim: #7a4a72; --far: #5d3060; --farlight: #ffe3a077; }
+.hotel[data-mood="rain"] { --sky1: #0c1726; --sky2: #1d384f; --sky3: #44677d; --stars: 0; --moon: #c9d8e6; --moonglow: #c9d8e622; --brick: #233149; --brick2: #1d2a40; --trim: #3b4f6e; --far: #142235; --farlight: #cfe6ff44; }
+.hotel[data-mood="snow"] { --sky1: #1b2740; --sky2: #46577d; --sky3: #a7b7cf; --stars: .3; --moon: #f6f9ff; --moonglow: #f6f9ff66; --brick: #2f3755; --brick2: #293049; --trim: #55618a; --far: #2b3552; --farlight: #fff1c455; }
+.hotel[data-mood="carnival"] { --sky1: #12062e; --sky2: #5d147c; --sky3: #ff4f9a; --stars: .7; --moon: #aef7ff; --moonglow: #aef7ff88; --brick: #2b1848; --brick2: #24133e; --trim: #5a2f86; --far: #1d0e3a; --farlight: #7ff6ff66; }
+.hotel[data-mood="sunrise"] { --sky1: #5f9fd8; --sky2: #ffc4a0; --sky3: #ffe9b3; --stars: 0; --moon: #fff6c2; --moonglow: #fff1a8; --brick: #5b4772; --brick2: #524066; --trim: #8a70a6; --far: #8b74a8; --farlight: #ffffff33; }
+.hotel[data-mood="gala"] { --sky1: #05041a; --sky2: #1b1052; --sky3: #57226f; --stars: 1; --moon: #fff3c4; --moonglow: #ffe08a99; --trim: #c2932f; --farlight: #ffd98a88; }
+
+.hotel .stars { position: absolute; left: 0; top: 0; width: 1px; height: 1px; border-radius: 50%; opacity: var(--stars); transition: opacity .8s; z-index: 0; }
+.hotel .moon { position: absolute; right: 6%; top: 26px; width: 54px; height: 54px; border-radius: 50%; background: var(--moon); box-shadow: 0 0 46px var(--moonglow); transition: background .8s, box-shadow .8s, top 1.2s, width 1.2s, height 1.2s; z-index: 0; }
+.hotel[data-mood="sunrise"] .moon { top: 42%; width: 96px; height: 96px; right: 9%; }
+.hotel .wx { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.hotel[data-mood="rain"] .wx { background-image: repeating-linear-gradient(104deg, transparent 0 13px, #cfe6ff3d 13px 14px); background-size: 56px 112px; animation: rain .55s linear infinite; }
+.hotel[data-mood="snow"] .wx { background-image: radial-gradient(#fff 1.3px, transparent 1.8px), radial-gradient(#ffffffb0 1px, transparent 1.5px); background-size: 47px 47px, 31px 31px; animation: snow 11s linear infinite; }
+.hotel[data-mood="carnival"] .wx::before, .hotel[data-mood="carnival"] .wx::after { content: ''; position: absolute; bottom: 8%; width: 46px; height: 130%; transform-origin: bottom center; background: linear-gradient(to top, #ffffff55, transparent 85%); clip-path: polygon(42% 100%, 58% 100%, 100% 0, 0 0); animation: sweep 5s ease-in-out infinite alternate; }
+.hotel[data-mood="carnival"] .wx::before { left: 12%; }
+.hotel[data-mood="carnival"] .wx::after { right: 12%; animation-delay: -2.4s; animation-direction: alternate-reverse; }
+@keyframes rain { to { background-position: -28px 112px; } }
+@keyframes snow { to { background-position: 47px 470px, -31px 310px; } }
+@keyframes sweep { from { transform: rotate(-26deg); } to { transform: rotate(26deg); } }
+
+.hotel .skyline { position: absolute; left: 0; right: 0; bottom: 30px; height: 46%; max-height: 420px; z-index: 1; }
+.hotel .skyline i { position: absolute; bottom: 0; background-color: var(--far); background-image: radial-gradient(var(--farlight) 1px, transparent 1.6px); background-size: 9px 12px; border-radius: 2px 2px 0 0; transition: background-color .8s; }
+
+/* The billboard on the roof: where the companion speaks. Fixed height, so a long line never moves the board. */
+.hotel .board { position: relative; z-index: 6; flex: none; width: min(100%, 660px); height: 100px; margin: 0 auto 20px; background: #fff6de; color: #2a2030; border-radius: 8px; padding: 10px 14px; display: flex; flex-direction: column; justify-content: center; overflow: hidden; box-shadow: 0 0 0 3px #3a2d52, 0 0 30px #ffdf9d55; outline: 3px dotted #ffd98a; outline-offset: 5px; }
+/* The billboard's two posts stand on the roof, between the neon signs. */
+.hotel .posts { position: relative; flex: 1; align-self: stretch; min-width: 40px; }
+.hotel .posts::before, .hotel .posts::after { content: ''; position: absolute; top: -24px; bottom: -7px; width: 5px; background: #3a2d52; box-shadow: inset -2px 0 0 #00000033; }
+.hotel .posts::before { left: 24%; } .hotel .posts::after { right: 24%; }
+.hotel .who { font: 600 11.5px/1 var(--body); letter-spacing: .12em; text-transform: uppercase; color: #8a4a1a; }
+.hotel .line { margin: 5px 0 0; font: 600 18px/1.28 var(--display); text-wrap: balance; }
+.hotel .line.mid { font-size: 16px; }
+.hotel .line.long { font-size: 14.5px; line-height: 1.25; }
+.hotel .line.xlong { font-size: 13px; line-height: 1.22; font-weight: 500; }
+.hotel .line.pop { animation: pop .35s ease-out; }
+.hotel .board.quiet { background: #1b1433; color: #ffe3f3; outline-color: #ff7cc655; box-shadow: 0 0 0 3px #3a2d52, 0 0 26px #ff2e9733; }
+.hotel .board.quiet .who { color: #ff9fd6; }
+@keyframes pop { from { transform: translateY(5px); opacity: .35; } to { transform: none; opacity: 1; } }
+
+.hotel .building { position: relative; z-index: 2; flex: none; width: max-content; max-width: 100%; margin: 0 auto; }
+.hotel .roofline { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; padding: 0 4px 7px; }
+.neon { display: flex; align-items: baseline; gap: 7px; font-family: var(--display); font-weight: 300; color: #ffe3f3; border: 2px solid var(--rose); border-radius: 9px; padding: 3px 9px 3px; background: #190e24d9; text-shadow: 0 0 6px #ff5fb3, 0 0 16px #ff2e97; box-shadow: 0 0 12px #ff2e9777, inset 0 0 8px #ff2e9744; white-space: nowrap; }
+.neon small { font-size: 11px; letter-spacing: .16em; font-weight: 400; }
+.neon b { font-size: 22px; font-weight: 300; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+.neon.cyan { color: #e3fbff; border-color: #6fe8ff; text-shadow: 0 0 6px #45d9ff, 0 0 16px #12b9ee; box-shadow: 0 0 12px #12b9ee77, inset 0 0 8px #12b9ee44; }
+.neon.gold { color: #fff8dc; border-color: #ffcf5a; text-shadow: 0 0 6px #ffcf5a, 0 0 18px #ff9d2e; box-shadow: 0 0 16px #ffb93899, inset 0 0 8px #ffb93855; animation: signblink .9s steps(1) 4; }
+@keyframes signblink { 50% { opacity: .35; } }
+.hotel .facade { background-color: var(--brick); background-image: repeating-linear-gradient(0deg, transparent 0 9px, #00000022 9px 10px), repeating-linear-gradient(90deg, transparent 0 21px, var(--brick2) 21px 22px); border-radius: 6px 6px 0 0; padding: 0 16px; box-shadow: inset 0 0 0 2px #ffffff12; transition: background-color .8s; }
+.hotel .cornice { height: 11px; margin: 0 -22px 13px; background: var(--trim); border-radius: 4px; box-shadow: 0 3px 0 #00000055; transition: background .8s; }
+.hotel .lobby { position: relative; display: flex; justify-content: center; align-items: flex-end; gap: 14px; height: 46px; padding-top: 12px; }
+.hotel .door { width: 30px; height: 30px; border-radius: 15px 15px 0 0; background: linear-gradient(#ffe7a8, #ffbf55); box-shadow: 0 0 18px #ffc85a88, inset 0 0 0 2px #5a3b12; }
+.hotel .awning { width: 96px; height: 13px; align-self: flex-start; border-radius: 2px 2px 7px 7px; background: repeating-linear-gradient(90deg, #d63a52 0 12px, #fff1d6 12px 24px); box-shadow: 0 3px 0 #00000044; margin: 0 -62px; position: relative; top: -2px; }
+.hotel .plaque { position: absolute; left: calc(50% + 30px); bottom: 8px; display: flex; gap: 5px; align-items: baseline; padding: 3px 6px 4px; border-radius: 2px; background: linear-gradient(#f0cf7a, #b98a2f); color: #2e1d05; box-shadow: inset 0 0 0 1px #6b4a12, 0 1px 0 #0006; white-space: nowrap; }
+.hotel .plaque small { font: 600 9.5px/1 var(--body); letter-spacing: .1em; }
+.hotel .plaque b { font: 700 12.5px/1 var(--display); font-variant-numeric: tabular-nums; }
+.hotel .plaque i { font: 700 11.5px/1 var(--display); font-style: normal; font-variant-numeric: tabular-nums; color: #8c1d1d; padding-left: 5px; border-left: 1px solid #6b4a1288; }
+.hotel .plaque.shine { animation: shine .7s ease-in-out 8 alternate; }
+@keyframes shine { to { box-shadow: inset 0 0 0 1px #6b4a12, 0 0 18px 4px #ffd76acc; filter: brightness(1.25); } }
+.hotel .street { position: relative; z-index: 2; flex: none; height: 30px; margin: 0 -18px; background: linear-gradient(#17132a, #0c0a17); }
+.hotel.shake .building { animation: shake .5s; }
+@keyframes shake { 20% { transform: translate(-5px, 2px); } 40% { transform: translate(5px, -2px); } 60% { transform: translate(-3px, 1px); } 80% { transform: translate(2px, 0); } }
+
+/* ───────── Windows (the tiles) ───────── */
+.grid { display: grid; grid-template-columns: repeat(var(--cols, 16), var(--cell, 30px)); grid-auto-rows: var(--cell, 30px); gap: var(--gap, 4px); }
+.grid svg { width: 78%; height: 78%; display: block; }
+.w { all: unset; box-sizing: border-box; position: relative; display: grid; place-items: center; border-radius: 3px 3px 1px 1px; background: linear-gradient(160deg, #3b4780 0%, #252c59 46%, #1b2048 100%); box-shadow: inset 0 0 0 1.5px #0d0f2c, inset 0 -3px 0 #0d0f2c99; cursor: pointer; font: 700 calc(var(--cell) * .62)/1 var(--display); color: transparent; user-select: none; -webkit-user-select: none; }
+.w::before { content: ''; position: absolute; inset: 2px; border-radius: 2px; background: linear-gradient(135deg, #ffffff26 0 20%, transparent 21% 58%, #ffffff10 59% 67%, transparent 68%); pointer-events: none; }
+button.w:hover:not(.open) { filter: brightness(1.4); }
+button.w:focus-visible { outline: 2px solid #fff; outline-offset: 1px; z-index: 3; }
+.w.open { background: linear-gradient(#ffeab0, #ffd070); box-shadow: inset 0 0 0 1.5px #5a3b12, 0 0 calc(var(--cell) * .3) #ffc85a4d; color: var(--n, #2a2030); cursor: default; }
+.chord .w.open.num { cursor: pointer; }
+.w.open::before { display: none; }
+.w.open.n0 { background: linear-gradient(#f0cf8c, #dcb15c); box-shadow: inset 0 0 0 1.5px #5a3b12; }
+.w.open.anim { animation: lightOn .42s ease-out both; animation-delay: calc(var(--d, 0) * 26ms); }
+@keyframes lightOn { 0% { filter: brightness(.2) saturate(.3) hue-rotate(190deg); } 55% { filter: brightness(1.45); } 100% { filter: none; } }
+.w.n1 { --n: #1746d1; } .w.n2 { --n: #0b7a3b; } .w.n3 { --n: #c2182b; } .w.n4 { --n: #5b21b6; }
+.w.n5 { --n: #8a3b0a; } .w.n6 { --n: #0b6f78; } .w.n7 { --n: #1f2937; } .w.n8 { --n: #8e2a78; }
+.w.flag { background: repeating-linear-gradient(90deg, #dc3f57 0 calc(var(--cell) * .14), #b3263f calc(var(--cell) * .14) calc(var(--cell) * .24)); box-shadow: inset 0 0 0 1.5px #5c0f1e, inset 0 calc(var(--cell) * .16) 0 #7d1629; }
+.w.flag::before { display: none; }
+.w.ghost { background: linear-gradient(#c8f2ff, #7fd3f5); box-shadow: inset 0 0 0 1.5px #1b4b66, 0 0 14px #7fd3f5aa; animation: lightOn .4s ease-out both; animation-delay: calc(var(--d, 0) * 40ms); cursor: default; }
+.w.ghost::before, .w.hit::before { display: none; }
+.w.ghost svg { animation: bob 1.6s ease-in-out infinite alternate; }
+.w.hit { background: linear-gradient(#ff8b98, #ff4d63); box-shadow: inset 0 0 0 1.5px #6a0f1c, 0 0 18px #ff4d63; }
+.w.wrong::after { content: ''; position: absolute; inset: 12%; background: linear-gradient(45deg, transparent 44%, #fff 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, #fff 44% 56%, transparent 56%); }
+.over .w { cursor: default; }
+@keyframes bob { from { transform: translateY(1px); } to { transform: translateY(-2px); } }
+
+/* Record night: the windows become a scoreboard, the ghosts leave, the clock sign turns gold. */
+#h-grid.show .w { background: linear-gradient(160deg, #20264d, #14183a 60%, #101433); box-shadow: inset 0 0 0 1.5px #0a0c22; color: transparent; cursor: default; animation: none; }
+#h-grid.show .w::after { display: none; }
+#h-grid.show .w.lit { background: linear-gradient(#fff3c0, #ffc94a); box-shadow: inset 0 0 0 1.5px #5a3b12, 0 0 calc(var(--cell) * .55) #ffc85a99; }
+#h-grid.show .w.lit::before { display: none; }
+#h-grid.show .w.lit.wipe { animation: lightOn .42s ease-out both; animation-delay: calc(var(--d, 0) * 30ms); }
+.w.vacant { background: linear-gradient(#d9f6ff, #9bdcf7); box-shadow: inset 0 0 0 1.5px #1b4b66, 0 0 calc(var(--cell) * .3) #7fd3f577; cursor: default; }
+.w.vacant::before { display: none; }
+.w.vacant.anim { animation: lightOn .42s ease-out both; animation-delay: calc(var(--d, 0) * 26ms); }
+.hotel .fx { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; }
+.hotel .fly { position: absolute; z-index: 4; pointer-events: none; opacity: 0; animation: flyout 3.4s ease-in both; }
+.hotel .fly svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 0 6px #9fe6ff); }
+@keyframes flyout {
+  0% { opacity: 0; transform: translate(0, 0) scale(.6); }
+  12% { opacity: 1; transform: translate(0, -8px) scale(1); }
+  100% { opacity: 0; transform: translate(var(--dx), calc(-1 * var(--rise))) rotate(var(--rot)) scale(.85); }
+}
+
+/* ───────── The desk ───────── */
+.desk { height: 100vh; overflow-y: auto; background: var(--panel); border-left: 1px solid var(--line); padding: 16px 16px 12px; display: flex; flex-direction: column; gap: 14px; }
+.desk-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.desk-head h1 { margin: 0; font: 700 21px/1.1 var(--display); letter-spacing: .01em; }
+.desk-head h1 small { display: block; margin-top: 3px; font: 400 12.5px/1.2 var(--body); color: var(--muted); letter-spacing: 0; }
+.desk section { min-width: 0; }
+.desk h2 { margin: 0 0 7px; font: 600 12px/1.3 var(--body); text-transform: uppercase; letter-spacing: .09em; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { position: relative; }
+.chip input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.chip span, .btn { display: inline-block; padding: 7px 11px; border-radius: 999px; border: 1px solid #4a4366; background: var(--panel2); color: var(--ink); font-size: 14px; line-height: 1.2; cursor: pointer; }
+.chip input:checked + span { background: var(--light); border-color: var(--light); color: #2a1c00; font-weight: 600; }
+.chip input:focus-visible + span, .btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.chip span:hover, .btn:hover { border-color: #8d84b3; }
+.btn.primary { background: var(--rose); border-color: var(--rose); color: #2b0a1c; font-weight: 600; }
+.btn.big { padding: 10px 18px; font-size: 15.5px; }
+.btn.again { animation: nudge 1s ease-in-out infinite alternate; }
+.btn:disabled { opacity: .55; cursor: default; }
+@keyframes nudge { to { box-shadow: 0 0 0 5px #ff7cc644; } }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+.companion { background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; }
+.companion b { font: 600 15px/1.25 var(--display); overflow-wrap: anywhere; }
+.companion small { grid-column: 1; color: var(--muted); font-size: 12.5px; line-height: 1.3; }
+.companion small.warn { color: #ffb38a; }
+.switch { grid-row: 1 / span 2; grid-column: 2; position: relative; width: 46px; height: 26px; }
+.switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.switch span { position: absolute; inset: 0; border-radius: 999px; background: #4a4366; transition: background .2s; pointer-events: none; }
+.switch span::after { content: ''; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.switch input:checked + span { background: #46b96d; }
+.switch input:checked + span::after { transform: translateX(20px); }
+.switch input:focus-visible + span { outline: 2px solid #fff; outline-offset: 2px; }
+
+.chat { flex: 1 1 auto; min-height: 190px; display: flex; flex-direction: column; }
+.log { flex: 1 1 0; min-height: 0; list-style: none; margin: 0; padding: 0 2px 0 0; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; font-size: 14px; }
+.log li { padding: 7px 10px; border-radius: 10px; background: #262238; max-width: 94%; align-self: flex-start; overflow-wrap: anywhere; }
+.log li b { display: block; font: 600 11px/1.2 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--light); margin-bottom: 2px; }
+.log li.you { background: #2f2a1c; align-self: flex-end; }
+.log li.you b { color: #d8cfa8; }
+.log li.note { background: none; color: var(--muted); font-size: 13px; padding: 0 4px; }
+.say { display: flex; gap: 6px; margin-top: 9px; }
+.say input { flex: 1; min-width: 0; padding: 8px 12px; border-radius: 999px; border: 1px solid #4a4366; background: #14121f; }
+.say input:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.how { font-size: 13px; color: var(--muted); }
+.how summary { cursor: pointer; }
+.how p { margin: 6px 0 0; }
+
+/* ───────── Settings ───────── */
+dialog { border: 1px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--ink); padding: 0; width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); }
+dialog::backdrop { background: #07060dcc; }
+.sheet { display: grid; gap: 16px; padding: 20px 22px; }
+.sheet h2 { margin: 0; font: 700 22px/1.15 var(--display); }
+.sheet fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 10px; }
+.sheet legend { padding: 0; margin-bottom: 8px; font: 600 12px/1.3 var(--body); text-transform: uppercase; letter-spacing: .09em; color: var(--muted); }
+.field { display: grid; gap: 4px; font-size: 13.5px; color: #ddd7ea; }
+.field input, .field select, .field textarea { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid #4a4366; background: #14121f; font-size: 14.5px; }
+.field textarea { resize: vertical; min-height: 64px; }
+.field small, .hint { color: var(--muted); font-size: 12.5px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.check { display: flex; gap: 9px; align-items: flex-start; font-size: 14px; }
+.check input { margin-top: 3px; accent-color: var(--light); }
+.check small { display: block; color: var(--muted); font-size: 12.5px; }
+.bests { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.bests li { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 12.5px; color: var(--muted); }
+.bests b { display: block; font: 700 18px/1.2 var(--display); color: var(--ink); font-variant-numeric: tabular-nums; }
+.result { font-size: 13.5px; min-height: 1.4em; }
+.result.ok { color: #7fe3a0; } .result.bad { color: #ffb38a; }
+.actions { display: flex; justify-content: flex-end; gap: 8px; position: sticky; bottom: 0; background: var(--panel); padding: 12px 0 2px; }
+
+.stopped { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: #07060de6; text-align: center; padding: 24px; }
+.stopped p { max-width: 36ch; font: 600 20px/1.35 var(--display); margin: 0; }
+
+/* Narrow windows: the desk goes under the hotel and the page scrolls. */
+@media (max-width: 900px) {
+  body { overflow: auto; }
+  .app { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .hotel { height: auto; min-height: 420px; padding-top: 70px; }
+  .desk { height: auto; border-left: 0; border-top: 1px solid var(--line); }
+  .chat { min-height: 260px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

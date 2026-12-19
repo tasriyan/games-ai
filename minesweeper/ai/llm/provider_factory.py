@@ -28,7 +28,7 @@ def create_llm_provider(provider: str, api_key: str, model: str, **kwargs) -> Ba
         elif provider_lower == "ollama":
             logger.debug("Creating Ollama provider")
             # Ollama-specific parameters
-            base_url = kwargs.get("base_url", "http://localhost:11434")
+            base_url = kwargs.get("base_url", "http://127.0.0.1:11434")
             return OllamaSMLProvider(base_url=base_url, model=model)
 
         else:

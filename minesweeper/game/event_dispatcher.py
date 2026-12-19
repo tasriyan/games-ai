@@ -90,6 +90,10 @@ class Events:
     # Celebration events
     SHOW_CELEBRATION = "show-celebration"
 
+    # Hotel screen events
+    GAME_MOMENT = "game-moment"      # something worth a remark happened on the board
+    MOOD_CHANGED = "mood-changed"    # the companion read a mood in the chat
+
     @classmethod
     def all_events(cls):
         """Return all event types"""

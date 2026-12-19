@@ -9,6 +9,7 @@ from langgraph.graph import StateGraph, END
 from minesweeper.ai.llm.base_provider import BaseProvider, DefaultProvider
 from minesweeper.ai.llm.provider_factory import create_llm_provider
 from minesweeper.ai.companion.companion_agent import CreativeAgent
+from minesweeper.ai.companion.reply_cleanup import clean_reply, extract_mood
 from minesweeper.ai.companion.theme_change_response import extract_theme_change, remove_theme_change_pattern
 from minesweeper.ai.scores.scores_agent import ScoresTrackingAgent
 from minesweeper.game.event_dispatcher import Component, Events, EventDispatcher
@@ -25,6 +26,12 @@ class AgentState(TypedDict):
     game_data: Dict[str, Any]
     celebration_data: Dict[str, Any]
     theme_change: Dict[str, Any]
+    # Used by the hotel screen
+    user_context: str             # one line about the game, sent along with a chat message
+    game_moment: Dict[str, Any]   # something that just happened on the board
+    request_id: str               # lets the screen match an answer to what it asked
+    mood: str                     # the mood the companion read in the chat, if any
+    error: str                    # why there is no answer, when the model could not be reached
 
 class MultiAgentCoordinator(Component):
     """
@@ -35,13 +42,21 @@ class MultiAgentCoordinator(Component):
                  dispatcher: EventDispatcher,
                  llm_provider: BaseProvider,
                  game_mgr: GameConfigManager,
-                 scores_mgr: GameScoresManager):
+                 scores_mgr: GameScoresManager,
+                 style: str = "classic"):
         logger.info("=== INITIALIZING LANGGRAPH MULTI-AGENT COORDINATOR ===")
         super().__init__(dispatcher)
 
         self._llm_provider = llm_provider
         self._game_mgr = game_mgr
         self._scores_mgr = scores_mgr
+        # "classic" is the Tk window. "hotel" is the web screen: it also remarks on game moments,
+        # and it records best times itself, so a win never waits on the scores agent there.
+        self._style = style
+        self._active = False
+        # Remarks are asked for one at a time, and only the newest is worth asking for.
+        self._moment_lock = threading.Lock()
+        self._latest_moment = ''
 
         self._setup()
 
@@ -60,7 +75,7 @@ class MultiAgentCoordinator(Component):
             return
 
         # Initialize agents
-        self.creative_agent = CreativeAgent(self._llm_provider, self._game_mgr)
+        self.creative_agent = CreativeAgent(self._llm_provider, self._game_mgr, self._style)
         self.scores_agent = ScoresTrackingAgent(self._llm_provider, self._scores_mgr)
 
         # Setup LangGraph workflow
@@ -106,7 +121,11 @@ class MultiAgentCoordinator(Component):
         try:
             if state.get("user_message"):
                 # Regular chat message
-                response = self.creative_agent.process_user_message(state["user_message"])
+                response = self.creative_agent.process_user_message(
+                    state["user_message"], state.get("user_context", ""))
+            elif state.get("game_moment"):
+                # Something happened on the board (hotel screen)
+                response = self.creative_agent.process_game_moment(state["game_moment"])
             elif state.get("game_data"):
                 # Game won message
                 game_data = state["game_data"]
@@ -123,6 +142,11 @@ class MultiAgentCoordinator(Component):
             # Update state
             state["agent_response"] = response
             state["theme_change"] = theme_change
+            if self._style == "hotel" and state.get("user_message"):
+                state["mood"] = self.creative_agent.detected_mood or extract_mood(response) or ""
+            else:
+                state["mood"] = extract_mood(response) or ""
+            state["error"] = "" if response else self.creative_agent.last_error
             
             # Determine if we need tools (only for game completion)
             state["needs_tools"] = bool(state.get("game_data"))
@@ -132,7 +156,11 @@ class MultiAgentCoordinator(Component):
             
         except Exception as e:
             logger.error(f"Error in creative node: {e}")
-            state["agent_response"] = "I'm having trouble thinking right now. Let's keep playing! 😊"
+            if self._style == "hotel":
+                state["agent_response"] = ""
+                state["error"] = str(e)
+            else:
+                state["agent_response"] = "I'm having trouble thinking right now. Let's keep playing! 😊"
             state["needs_tools"] = False
             return state
     
@@ -167,6 +195,9 @@ class MultiAgentCoordinator(Component):
         logger.info("✅ FINALIZE NODE: Emitting events")
         
         try:
+            if self._style == "hotel":
+                return self._finalize_for_hotel(state)
+
             # Clean response (remove THEME_CHANGE pattern)
             clean_response = remove_theme_change_pattern(state["agent_response"])
             
@@ -191,6 +222,25 @@ class MultiAgentCoordinator(Component):
             logger.error(f"Error in finalize node: {e}")
             return state
 
+    def _finalize_for_hotel(self, state: AgentState) -> AgentState:
+        """Hotel screen: send the words, say what they answer, and pass on the mood as one word."""
+        is_remark = bool(state.get("game_moment"))
+        message = clean_reply(state.get("agent_response", ""),
+                              speaker=self._game_mgr.get_persona(),
+                              max_chars=220 if is_remark else 400)
+
+        self.publish(Events.AI_WROTE_SOMETHING, {
+            'message': message,
+            'kind': 'remark' if is_remark else 'chat',
+            'request_id': state.get("request_id", ""),
+            'error': state.get("error", "") if not message else ""
+        })
+
+        if state.get("mood") and not is_remark:
+            self.publish(Events.MOOD_CHANGED, {'mood': state["mood"]})
+
+        return state
+
     def _route_after_creative(self, state: AgentState) -> Literal["scores", "finalize"]:
         """Route after creative agent based on whether tools are needed"""
         if state.get("needs_tools", False):
@@ -208,18 +258,20 @@ class MultiAgentCoordinator(Component):
         # Process in background thread
         thread = threading.Thread(
             target=self._process_user_workflow,
-            args=(message,),
+            args=(message, event.data.get('context', ''), event.data.get('request_id', '')),
             daemon=True
         )
         thread.start()
     
-    def _process_user_workflow(self, message: str):
+    def _process_user_workflow(self, message: str, context: str = "", request_id: str = ""):
         """Process user message through workflow"""
         logger.info(f"🔄 PROCESSING USER WORKFLOW: '{message}'")
         
         try:
             initial_state = {
                 "user_message": message,
+                "user_context": context,
+                "request_id": request_id,
                 "agent_response": "",
                 "needs_tools": False,
                 "game_data": {},
@@ -234,9 +286,55 @@ class MultiAgentCoordinator(Component):
         except Exception as e:
             logger.error(f"💥 ERROR in user workflow: {e}")
             # Fallback
+            if self._style == "hotel":
+                self.publish(Events.AI_WROTE_SOMETHING, {
+                    'message': '', 'kind': 'chat', 'request_id': request_id, 'error': str(e)
+                })
+                return
             self.publish(Events.AI_WROTE_SOMETHING, {
                 'message': "Sorry, I'm having trouble thinking right now. Let's keep playing! 😊"
             })
+
+    def _on_game_moment(self, event):
+        """Hotel screen: something happened on the board that deserves a remark"""
+        moment = event.data or {}
+        logger.info(f"🏨 GAME MOMENT EVENT RECEIVED: {moment.get('beat')}")
+        self._latest_moment = moment.get('request_id', '')
+
+        thread = threading.Thread(
+            target=self._process_moment_workflow,
+            args=(moment,),
+            daemon=True
+        )
+        thread.start()
+
+    def _process_moment_workflow(self, moment: dict):
+        """Run one game moment through the workflow: creative agent, then finalize"""
+        request_id = moment.get('request_id', '')
+        with self._moment_lock:
+            if request_id != self._latest_moment:
+                # A newer moment arrived while this one waited its turn. Nobody is listening for
+                # this answer any more, so do not make the model (and the newer moment) wait for it.
+                logger.info(f"Skipping the remark on {moment.get('beat')}: a newer moment has overtaken it")
+                return
+            try:
+                initial_state = {
+                    "user_message": "",
+                    "game_moment": moment,
+                    "request_id": request_id,
+                    "agent_response": "",
+                    "needs_tools": False,
+                    "game_data": {},
+                    "celebration_data": {},
+                    "theme_change": {}
+                }
+                self.app.invoke(initial_state)
+
+            except Exception as e:
+                logger.error(f"💥 ERROR in game moment workflow: {e}")
+                self.publish(Events.AI_WROTE_SOMETHING, {
+                    'message': '', 'kind': 'remark', 'request_id': request_id, 'error': str(e)
+                })
     
     def _on_game_won(self, event):
         """Handle game won event"""
@@ -252,14 +350,22 @@ class MultiAgentCoordinator(Component):
         thread.start()
 
     def _on_ai_enabled(self, event):
+        if self._active:
+            return  # already listening; subscribing twice would answer everything twice
+        self._active = True
         logger.info("Subscribing to events...")
         self.subscribe(Events.USER_WROTE_SOMETHING, self._on_user_message)
-        self.subscribe(Events.GAME_WON, self._on_game_won)
+        if self._style == "hotel":
+            self.subscribe(Events.GAME_MOMENT, self._on_game_moment)
+        else:
+            self.subscribe(Events.GAME_WON, self._on_game_won)
 
     def _on_ai_disabled(self, event):
+        self._active = False
         logger.info("Unsubscribing from events...")
         self.unsubscribe(Events.USER_WROTE_SOMETHING, self._on_user_message)
         self.unsubscribe(Events.GAME_WON, self._on_game_won)
+        self.unsubscribe(Events.GAME_MOMENT, self._on_game_moment)
 
     def _on_new_config(self, event):
         """Handle AI settings change event"""
