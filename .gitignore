@@ -9,3 +9,9 @@
 /.idea/vcs.xml
 /.idea/workspace.xml
 /minesweeper-ai/.idea/workspace.xml
+
+# Python bytecode caches
+__pycache__/
+
+# Minesweeper settings and best times, written when the game runs. The settings can hold an API key.
+/minesweeper/save/
