@@ -7,7 +7,7 @@ This package contains everything you need to install and run the AI-Enhanced Min
 | File                              | Description                                                      | Location |
 |-----------------------------------|------------------------------------------------------------------|----------|
 | `setup/install.bat`               | **Windows Batch Installer** - Main installation script           | Setup folder |
-| `setup/llm_providers_config.json` | **LLM providers config** - add/remove an llm model or a provider | Setup folder |
+| `setup/llm.json`                  | **LLM providers config** - add/remove an llm model or a provider | Setup folder |
 | `play_game.bat`                   | **Game Activator** - Created by installer to launch the game     | Setup folder |
 | `setup/uninstall.bat`             | **Uninstaller** - Removes the game and its dependencies          | Setup folder |
 | `requirements.txt`                | **Dependencies List** - Python packages needed for the game      | Game folder |
@@ -25,12 +25,13 @@ This package contains everything you need to install and run the AI-Enhanced Min
 ## 📋 Prerequisites
 
 - **Windows 10/11** (not tested on Mac or Linux)
-- **Python 3.8 or higher** installed and in PATH
+- **Python 3.10 or higher** installed and in PATH (developed and tested on 3.13)
+- **Microsoft Edge or Google Chrome** for the game window (any modern browser works as a fallback)
 - **Internet connection** for downloading dependencies
 
 ### Installing Python (if needed)
 1. Go to [python.org](https://python.org)
-2. Download Python 3.8 or higher
+2. Download Python 3.10 or higher
 3. **Important:** Check "Add Python to PATH" during installation
 4. Verify by opening Command Prompt and typing: `python --version`
 
@@ -48,11 +49,13 @@ The installer will:
 After installation, you can start the game by:
 - **Double-clicking `play_game.bat`** in the game folder
 - **Using the desktop shortcut** (if created)
-- **Running:** `python main.py` (from game directory, after activating virtual environment)
+- **Running:** `python -m minesweeper.main` (from the `games-ai` folder, one level above the game directory, after activating virtual environment)
+
+The game opens as a hotel at night, in a window of its own. To open the original Windows-style window instead, run `python -m minesweeper.main --classic`. The [game documentation](../readme.md) describes both.
 
 ## 🤖 AI Configuration
 
-The game supports multiple AI providers (`setup/llm_providers_config.json` file lists the providers with their models):
+The game supports multiple AI providers (`setup/llm.json` file lists the providers with their models):
 
 ### Free Option: Ollama (Recommended)
 1. Install [Ollama](https://ollama.ai/) locally
@@ -64,7 +67,7 @@ The game supports multiple AI providers (`setup/llm_providers_config.json` file 
 - **Anthropic:** Requires API key
 
 ### No AI Option:
-- Disable AI features in settings for classic minesweeper
+- Switch the companion off in settings for plain minesweeper
 
 ## 🛠️ Troubleshooting
 
@@ -118,10 +121,11 @@ games-ai
    │   ├── minesweeper_icon.ico        # Shortcut icon
    │   ├── play_game.bat               # Game launcher (created by installer)
    │   ├── uninstall.bat               # Uninstaller
-   │   └── llm_providers_config.json   # setup file for all your llm providers
+   │   └── llm.json                    # setup file for all your llm providers
    ├── save/                           # player profile and saved scores
    │   ├── game.json                   # player game settings
-   │   └── scores.json                 # game scores
+   │   ├── scores.json                 # game scores
+   │   └── hotel.json                  # hotel screen preferences
    └── [other game files]              # UI, AI, and business logic files
 ```
 
@@ -142,8 +146,9 @@ venv\Scripts\activate
 # Install dependencies
 pip install -r requirements.txt
 
-# Run the game
-python main.py
+# Run the game (from the games-ai folder, one level up)
+cd ..
+python -m minesweeper.main
 ```
 
 ### Development Mode

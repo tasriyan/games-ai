@@ -4,12 +4,15 @@ Classic games reimagined with AI features for a more personal gaming experience.
 
 ## What's Here
 
-**[Minesweeper](./minesweeper)** - Traditional minesweeper with AI-powered personal touches that adapt to your play style.
+**[Minesweeper](./minesweeper)** - Minesweeper moved into a haunted hotel at night. Rooms are windows, mines are ghosts and flags are red curtains. An AI companion of your choosing watches from the billboard on the roof and comments on your play, the sky changes with your mood, and beating your best time sets off a party. The original Windows-style window is still included.
+
+[![Minesweeper as a hotel at night: lit rooms with numbers, red curtains, and the companion's remark on the billboard](./minesweeper/docs/hotel-mid-game.jpg)](./minesweeper)
 
 ## Requirements
 
 - Windows (local execution)
 - Python 3.13
+- Microsoft Edge or Google Chrome, for the Minesweeper game window
 
 ## Getting Started
 
@@ -19,6 +22,15 @@ Each game has its own folder with specific setup instructions. Clone the repo an
 git clone https://github.com/tasriyan/games-ai.git
 cd games-ai
 ```
+
+To play Minesweeper straight away:
+
+```bash
+pip install -r minesweeper/requirements.txt
+python -m minesweeper.main
+```
+
+The companion is optional. Without any AI set up, the game plays as a quiet hotel.
 
 ## Roadmap
 
