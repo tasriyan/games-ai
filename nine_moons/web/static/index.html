@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="moon-key" content="__MOON_KEY__">
+<title>Nine Moons</title>
+<link rel="icon" href="/static/moon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Grenze+Gotisch:wght@500..800&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/moons.css">
+</head>
+<body>
+<main>
+
+<header class="top">
+  <h1>Nine Moons</h1>
+  <p class="sub">the Sun against the Moon</p>
+  <nav aria-label="On this page"><a href="#almanac">Almanac</a><a href="#rules">How to play</a></nav>
+</header>
+
+<!-- ═════════ The game ═════════ -->
+<div class="game">
+  <div class="folio" id="folio">
+    <div class="sky day"></div><div class="sky night"></div><div class="sky dusk"></div>
+    <svg class="grain" aria-hidden="true" preserveAspectRatio="none">
+      <filter id="grain" x="0" y="0" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/>
+        <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .5 -.14"/>
+      </filter>
+      <rect width="100%" height="100%" filter="url(#grain)"/>
+    </svg>
+
+    <svg class="plate" id="board" viewBox="0 0 580 580" role="group" aria-label="The board: three nested squares with twenty-four points">
+      <defs>
+        <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#fde9a0"/><stop offset=".45" stop-color="#e0ad45"/><stop offset="1" stop-color="#a87418"/>
+        </linearGradient>
+        <filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="6"/></filter>
+        <filter id="glow2" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="14"/></filter>
+      </defs>
+      <g id="stars" class="stars" fill="#f3dfa0"></g>
+      <g id="stars2" class="stars more" fill="#ffffff"></g>
+      <g id="dawn"></g>
+      <g fill="none" stroke="#e2b55a">
+        <circle cx="290" cy="290" r="252" stroke-width=".8" opacity=".45"/>
+        <circle cx="290" cy="290" r="245" stroke-width="1.5" stroke-dasharray="1 7" stroke-linecap="round" opacity=".9"/>
+      </g>
+      <g fill="none" stroke="#e2b55a" stroke-width="2.2">
+        <rect x="125" y="125" width="330" height="330"/>
+        <rect x="180" y="180" width="220" height="220"/>
+        <rect x="235" y="235" width="110" height="110"/>
+        <path d="M290,125V235M290,345V455M125,290H235M345,290H455"/>
+      </g>
+      <g id="points"></g>
+      <g id="rose" transform="translate(290,290)"></g>
+      <g id="beams"></g>
+      <g id="marks"></g>
+      <g id="pieces"></g>
+      <text id="turn" class="m-turn" x="290" y="87" text-anchor="middle"></text>
+      <text class="m-cap" x="88" y="398" text-anchor="middle">in hand</text>
+      <text class="m-cap" x="492" y="398" text-anchor="middle">in hand</text>
+      <g id="hits"></g>
+    </svg>
+
+    <svg class="plate" id="moon" viewBox="0 0 380 580" role="img" aria-labelledby="moon-t">
+      <title id="moon-t">The Moon: her phase on the chosen night, her name, and what she says</title>
+      <g id="mstars" class="stars" fill="#f3dfa0"></g>
+      <g id="mstars2" class="stars more" fill="#ffffff"></g>
+      <text id="m-date" class="m-date" x="190" y="42" text-anchor="middle"></text>
+      <circle id="halo" cx="190" cy="146" r="104" fill="#dfe8ff" filter="url(#glow2)"/>
+      <circle cx="190" cy="146" r="92" fill="none" stroke="#e2b55a" stroke-width="2.2"/>
+      <circle cx="190" cy="146" r="85" fill="#081238" stroke="#e2b55a" stroke-width=".8"/>
+      <g id="face" transform="translate(190,146)"></g>
+      <g id="shadow" transform="translate(190,146)">
+        <circle r="84" fill="none" stroke="#ffd9a0" stroke-width="10" filter="url(#glow)"/>
+        <circle r="74" fill="#a8401f"/><circle r="74" fill="#5a1a0c" opacity=".55" cx="10" cy="8"/>
+        <circle r="74" fill="none" stroke="#ffcf9a" stroke-width="1.5"/>
+      </g>
+      <text id="m-name" class="m-name" x="190" y="283" text-anchor="middle"></text>
+      <text id="m-temper" class="m-temper" x="190" y="308" text-anchor="middle"></text>
+      <g id="scroll"></g>
+      <text id="m-phase" class="m-info" x="190" y="458" text-anchor="middle"></text>
+      <line x1="70" y1="478" x2="310" y2="478" stroke="#e2b55a" stroke-width="2" opacity=".35"/>
+      <line id="m-meter" x1="70" y1="478" x2="70" y2="478" stroke="#f0c86a" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="55" cy="478" r="6" fill="#081238" stroke="#dfe4f2"/>
+      <circle cx="325" cy="478" r="6.5" fill="#eef0f6"/>
+      <text id="m-wits" class="m-temper" x="190" y="508" text-anchor="middle"></text>
+      <g id="tally"></g>
+    </svg>
+  </div>
+
+  <p id="status" class="status" role="status" aria-live="polite">Opening the almanac…</p>
+  <p id="said" class="sr" aria-live="polite"></p>
+
+  <div class="row">
+    <button type="button" class="main" id="new-game">New game</button>
+    <button type="button" id="sound" aria-pressed="false">Sound: off</button>
+    <button type="button" id="flying" aria-pressed="true">Flying: on</button>
+    <button type="button" id="words" aria-pressed="false">Her words: built-in</button>
+    <a href="#almanac">Play another night</a>
+  </div>
+  <form class="row answer" id="answer" autocomplete="off">
+    <label for="answer-text">Answer her:</label>
+    <input type="text" id="answer-text" maxlength="300" placeholder="Say something to the Moon" disabled>
+    <button type="submit" id="answer-send" disabled>Say it</button>
+  </form>
+  <p class="aside" id="aside" aria-live="polite"></p>
+</div>
+
+<!-- ═════════ The almanac ═════════ -->
+<section id="almanac" aria-labelledby="almanac-h">
+  <h2 id="almanac-h">Your almanac</h2>
+  <p class="text">Her skill is the real phase of the night you play. At new moon she is almost blind and you should win. At full moon she looks five moves ahead and never slips. Every cell is a real night with her phase on it: pick one to play it. Each game you finish leaves a mark on its night.</p>
+  <div class="almanac">
+    <div class="al-head">
+      <button type="button" id="al-prev" aria-label="The month before">&#8249;</button>
+      <h3 id="al-title"></h3>
+      <button type="button" id="al-next" aria-label="The month after">&#8250;</button>
+      <span class="who" id="al-who"></span>
+      <button type="button" id="al-tonight">Tonight</button>
+    </div>
+    <div class="confirm" id="al-confirm" hidden>
+      <span id="al-ask"></span>
+      <button type="button" class="main" id="al-yes">Play that night</button>
+      <button type="button" id="al-no">Keep playing</button>
+    </div>
+    <div class="nights" id="al-nights"></div>
+    <div class="legend">
+      <span><i class="dot-sun"></i>you won</span>
+      <span><i class="dot-moon"></i>she won</span>
+      <span><i class="dot-draw"></i>twilight</span>
+      <span><i class="dot-red"></i>you beat her at the full: a red-letter day</span>
+    </div>
+    <p class="small" id="al-record"></p>
+  </div>
+  <p class="text">Each month's moon is a different opponent. Her temper decides how she talks and leans how she plays.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th scope="col">Month</th><th scope="col">Moon</th><th scope="col">Temper</th></tr></thead>
+      <tbody id="twelve"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ═════════ The rules ═════════ -->
+<section id="rules" aria-labelledby="rules-h">
+  <h2 id="rules-h">How a game goes</h2>
+  <ol class="steps">
+    <li><b>Setting out.</b> You and the Moon take turns putting one piece on any empty point, until all eighteen are on the board. You go first.</li>
+    <li><b>Moving.</b> Then you take turns sliding one piece along a line to the next point, if it is empty.</li>
+    <li><b>Alignments.</b> Three of your suns in a row along a line is an alignment. It eclipses one of her moons: you choose which, and it leaves the board. A moon standing in an alignment of her own is safe, unless all of hers are. She does the same to you.</li>
+  </ol>
+  <p class="text">Leave her with two moons, or with no move she can make, and day breaks. If she does it to you first, the night goes on without you.</p>
+  <div class="notes">
+    <div class="note"><h3>Flying</h3><p>A side that is down to three pieces may jump to any empty point. It keeps the last moves sharp. The button under the board turns it off, from the next game if one is under way.</p></div>
+    <div class="note"><h3>Twilight</h3><p>Fifty moves with no eclipse, or the same position three times, and the game is drawn.</p></div>
+    <div class="note"><h3>Total eclipse</h3><p>Beat her on a night when she is full and the almanac writes that date in red. She is full on four or five nights a month.</p></div>
+    <div class="note"><h3>Her words</h3><p>Her moves are plain code and never wait on anything. Her remarks are written by the AI model you set up in AI Minesweeper, or come from her built-in lines when you prefer, and whenever the model is slow.</p></div>
+  </div>
+</section>
+
+</main>
+<script type="module" src="/static/js/app.js"></script>
+</body>
+</html>

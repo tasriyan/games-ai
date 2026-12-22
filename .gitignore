@@ -15,3 +15,6 @@ __pycache__/
 
 # Minesweeper settings and best times, written when the game runs. The settings can hold an API key.
 /minesweeper/save/
+
+# Nine Moons almanac and preferences, written when the game runs.
+/nine_moons/save/
