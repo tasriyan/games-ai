@@ -18,3 +18,6 @@ __pycache__/
 
 # Nine Moons almanac and preferences, written when the game runs.
 /nine_moons/save/
+
+# The Pigeon Yard loft and preferences, written when the game runs.
+/long_nardi/save/

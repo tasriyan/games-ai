@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="yard-key" content="__YARD_KEY__">
+<title>The Pigeon Yard</title>
+<link rel="icon" href="/static/pigeon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Golos+Text:wght@400;600&family=Sofia+Sans+Extra+Condensed:wght@800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/yard.css">
+</head>
+<body>
+<main>
+
+<header class="top">
+  <div>
+    <h1>The Pigeon Yard</h1>
+    <p class="sub">long nardi, flown by pigeons</p>
+  </div>
+  <p class="score" id="score" aria-live="polite"></p>
+  <nav aria-label="On this page"><a href="#loftpart">Your loft</a><a href="#rules">How to play</a><a href="#settings">Settings</a></nav>
+</header>
+
+<!-- ═════════ The game ═════════ -->
+<div class="game">
+  <div class="line">
+    <div class="neighbour" id="neighbour"></div>
+    <div class="rope">
+      <div class="sheet" id="sheet">
+        <p id="said" aria-live="polite"></p>
+        <p class="who" id="who"></p>
+      </div>
+      <div class="kerchiefs">
+        <p class="small" id="offered"></p>
+        <ol id="hankies"></ol>
+      </div>
+    </div>
+  </div>
+
+  <div class="board" id="board">
+    <canvas id="cv" aria-hidden="true"></canvas>
+    <div class="hits" id="hits"></div>
+  </div>
+
+  <p id="status" class="status" role="status" aria-live="polite"></p>
+
+  <div class="row">
+    <button type="button" class="main" id="roll">Roll</button>
+    <button type="button" id="undo">Take back</button>
+    <button type="button" id="new">New game</button>
+    <form class="talk" id="talk" autocomplete="off">
+      <label for="words" id="wordsLabel">Say something across the yard</label>
+      <input type="text" id="words" maxlength="200" placeholder="Say something across the yard">
+      <button type="submit" id="send">Say it</button>
+    </form>
+  </div>
+  <p class="small" id="talkNote" aria-live="polite"></p>
+
+  <div class="row" id="whoRow">
+    <span class="label">Across the yard:</span>
+  </div>
+  <p class="small" id="temper"></p>
+</div>
+
+<!-- ═════════ Settings ═════════ -->
+<section id="settings">
+  <h2>Settings</h2>
+  <div class="row">
+    <button type="button" id="sound" aria-pressed="false">Sound</button>
+    <button type="button" id="model" aria-pressed="true">A model plays the neighbour</button>
+    <label class="pick">Model <select id="modelName"></select></label>
+    <label class="pick">The neighbour's game <select id="game">
+      <option value="own">Their own habit</option>
+      <option value="tight">Tight: only the soundest moves</option>
+      <option value="loose">Loose: anything that suits them</option>
+    </select></label>
+  </div>
+  <p class="text" id="modelNote" aria-live="polite"></p>
+  <p class="small">The rules always decide which moves are legal. The handkerchiefs on the washing line are the moves the neighbour may choose from, and a local AI model, run by Ollama on this computer, picks one and says a line. Each neighbour hangs out the moves that suit them, as long as they are not much worse than the strongest one. A tight game hangs out only moves close to the strongest; a loose one hangs out anything that suits.</p>
+</section>
+
+<!-- ═════════ The loft ═════════ -->
+<section id="loftpart">
+  <h2>Your loft</h2>
+  <p class="text" id="loftNote"></p>
+  <div id="loft"></div>
+  <div class="row"><button type="button" id="moreLoft" hidden>Show every bird</button></div>
+  <div class="scroll">
+    <table id="tally">
+      <thead><tr><th scope="col">Neighbour</th><th scope="col">Games</th><th scope="col">Your points</th><th scope="col">Their points</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <div class="notes">
+    <div class="note"><h3>Wings</h3><p>Twenty-four feathers, one for each roof: the far row on the left wing, the near row on the right. A feather is as long as the number of times your birds landed on that roof.</p></div>
+    <div class="note"><h3>Dark tips</h3><p>A feather with a dark tip is a roof the neighbour still held when the game ended.</p></div>
+    <div class="note"><h3>Tail and crest</h3><p>The tail is wider the further ahead the winner finished: pale if you won, dark if you lost. Three aqua crest feathers mean a win by mars.</p></div>
+    <div class="note"><h3>Ring and band</h3><p>The neck ring is the colour of the neighbour you played. The band carries the roll that opened the game, and the date.</p></div>
+    <div class="note"><h3>They fly for you</h3><p>Your fifteen newest birds are your flock in the next game. Each wears a band across its tail in the colour of the neighbour its game was played against. Pick one up to see its name.</p></div>
+  </div>
+</section>
+
+<!-- ═════════ Rules ═════════ -->
+<section id="rules">
+  <h2>How to play</h2>
+  <p class="text">This is long nardi, with nothing in the rules changed. Each rule has something in the yard that makes it visible.</p>
+  <h3>A turn</h3>
+  <ol class="steps">
+    <li><b>Roll.</b> A double is played four times.</li>
+    <li><b>Pick a bird</b> on a roof whose chimney is lit aqua. Its shadow appears on every roof it can reach, with the die that takes it there. A fainter shadow marked 3+2 uses both dice.</li>
+    <li><b>Click a shadow.</b> The bird flies down to meet it.</li>
+  </ol>
+  <p class="text">You must play both dice when you can, and the larger one when only one can be played. Take back undoes a step until the turn is over.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th scope="col">On a nardi board</th><th scope="col">In the yard</th></tr></thead>
+      <tbody>
+        <tr><td>24 points, two rows of twelve</td><td>24 tin roofs. The numbers along the edges are your road, 1 to 24.</td></tr>
+        <tr><td>15 checkers a side</td><td>15 pigeons. Yours are white. The neighbour's are dark, with a neck ring in their colour.</td></tr>
+        <tr><td>The head, and one checker from it per turn</td><td>Your loft is roof 1, top right; the neighbour's is roof 13, bottom left. The small hatch beside the chimney is dark while a bird may still leave this turn, and raspberry once it is shut.</td></tr>
+        <tr><td>Both sides run the same way</td><td>Both flocks wheel anticlockwise. Yours fly the far row right to left, then the near row left to right.</td></tr>
+        <tr><td>No hitting; an occupied point is closed</td><td>A bird will not land among a rival flock. One of theirs on a roof closes it to you.</td></tr>
+        <tr><td>A block</td><td>Four or more roofs in a row held by one side get a washing line strung across them: pale cloths on your wall, dark on theirs.</td></tr>
+        <tr><td>No wall of six</td><td>Six roofs in a row, with all fifteen of the other birds still behind them, would close the sky. The rules refuse that move.</td></tr>
+        <tr><td>Home and bearing off</td><td>Your last six roofs have a raspberry gutter. When all fifteen birds are there, they come in to the fifteen pigeonholes at the right.</td></tr>
+        <tr><td>Oyn and mars</td><td>Oyn, one point: your fifteen are home first. Mars, two points: the loser's pigeonholes are all still empty.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="notes">
+    <div class="note"><h3>Two from the loft</h3><p>On your first turn, 3-3, 4-4 and 6-6 open a second hatch. Those are the doubles whose single bird is stopped by the other loft twelve roofs on.</p></div>
+    <div class="note"><h3>House rules</h3><p>You always roll first. The wall of six is judged when a turn ends. Scoring stops at mars: there is no third level and no last throw to draw.</p></div>
+    <div class="note"><h3>The day passes</h3><p>Shadows lie long to the left when a game starts, shorten by the middle and lie long to the right at the end. You can read how far the game has gone from the light.</p></div>
+    <div class="note"><h3>Your game is kept</h3><p>Close the window in the middle of a game and it is waiting when you come back, dice and all.</p></div>
+  </div>
+  <h3 style="margin-top:26px">What the yard shouts</h3>
+  <ul id="calls"></ul>
+  <p class="small">Every roll has an old name, called out as the dice stop. Six and five is shesh-besh.</p>
+</section>
+
+<footer>
+  <p class="small">World and look: Claude Opus 5.6, art advisor. Rules, game and the neighbours' lines: Claude Fable 5.2.</p>
+</footer>
+
+</main>
+<script type="module" src="/static/js/app.js"></script>
+</body>
+</html>

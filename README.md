@@ -12,6 +12,10 @@ Classic games reimagined with AI features for a more personal gaming experience.
 
 [![Nine Moons: gold suns and silver moons on the board, with the Cold Moon and her remark beside it](./nine_moons/docs/mid-game.jpg)](./nine_moons)
 
+**[The Pigeon Yard](./long_nardi)** - Long nardi (длинные нарды) flown by pigeons. The board is a yard seen from above: twenty-four tin roofs, your white flock and a neighbour's dark one. The rules hang the neighbour's possible moves on a washing line, and a small AI model running on your own computer picks one and says something about it. Three neighbours play three different games, and every game you finish hatches a pigeon drawn from its record.
+
+[![The Pigeon Yard: pigeons on tin roofs, four lettered moves on the washing line and a bird circling while the model chooses](./long_nardi/docs/mid-game.jpg)](./long_nardi)
+
 ## Requirements
 
 - Windows (local execution)
@@ -43,6 +47,14 @@ python -m nine_moons.main
 ```
 
 It needs nothing installed. If you have chosen an AI model in Minesweeper's settings, the Moon's remarks are written by that model; otherwise she uses her built-in lines.
+
+To play The Pigeon Yard:
+
+```bash
+python -m long_nardi.main
+```
+
+It needs nothing installed either. If [Ollama](https://ollama.com) is running with a model pulled (the game was built with `qwen3:8b`), that model plays the neighbour; otherwise the game's own rules do.
 
 ## Roadmap
 
