@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="pond-key" content="__POND_KEY__">
+<title>Thin Ice</title>
+<link rel="icon" href="/static/ice.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Familjen+Grotesk:wght@400;600;700&family=Poiret+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/pond.css">
+</head>
+<body>
+<main>
+
+<header class="top">
+  <div>
+    <h1 aria-label="Thin Ice"><span class="thin" aria-hidden="true">thin</span><span class="fat" aria-hidden="true">ICE<svg viewBox="0 0 300 100" preserveAspectRatio="none"><path d="M6 68L36 54L58 70L96 42L128 58L164 32L172 16M164 32L204 52L238 36L262 48L294 26M96 42L88 24M204 52L212 76" fill="none" stroke="#14203C" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg></span></h1>
+    <p class="sub">chess on a frozen pond</p>
+  </div>
+  <p class="score" id="score" aria-live="polite"></p>
+  <nav aria-label="On this page"><a href="#album">Album</a><a href="#reading">Reading the ice</a><a href="#settings">Settings</a></nav>
+</header>
+
+<!-- ═════════ The game ═════════ -->
+<section class="game" aria-label="The pond">
+  <div class="far">
+    <div class="portrait" id="portrait"></div>
+    <div class="said"><p class="name" id="whoName"></p><p class="line" id="line" aria-live="polite"></p></div>
+    <div class="slatebox">
+      <p class="slatehead">On the slate</p>
+      <ol class="slate" id="slate"></ol>
+      <p class="small" id="slateNote" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <div class="pondWrap">
+    <svg id="pond" viewBox="0 0 1020 1020" role="group" aria-label="A chess board on a frozen pond. Swept ice and snow make the dark and light squares. You play the red coats from the near bank."><g id="base"></g><g id="trails"></g><g id="ice"></g><g id="under"></g><g id="figures"></g><g id="over" pointer-events="none"></g><g id="hits"></g></svg>
+    <div class="promo" id="promo" role="dialog" aria-label="Choose the piece your pawn comes back as" hidden>
+      <span>Your pawn reached the far bank. Who comes back?</span>
+      <span class="choices" id="promoChoices"></span>
+      <button type="button" id="promoNo">Not that move</button>
+    </div>
+  </div>
+
+  <p class="readout" id="readout" aria-live="polite"></p>
+
+  <div class="cracked" id="cracked" hidden>
+    <h3>Where it cracked</h3>
+    <p class="small" id="crackNote"></p>
+    <ol id="crackList"></ol>
+    <div class="row"><button type="button" id="lookEnd" hidden>Back to the end of the game</button></div>
+  </div>
+
+  <div class="near">
+    <div class="bench"><span class="lab">Yours, off the ice</span><span id="benchMine"></span></div>
+    <div class="bench"><span class="lab">Theirs, off the ice</span><span id="benchTheirs"></span></div>
+  </div>
+
+  <div class="controls">
+    <div class="row">
+      <button type="button" class="main" id="fresh">New game</button>
+      <button type="button" id="back">Take back</button>
+      <button type="button" id="quit">Give up</button>
+    </div>
+    <div class="row" id="whoRow"><span>Across the pond</span></div>
+    <p class="small" id="temper"></p>
+    <div class="row" id="readRow"><span>Read the ice</span>
+      <button type="button" data-read="both">Both sides</button>
+      <button type="button" data-read="mine">Mine only</button>
+      <button type="button" data-read="off">Off</button>
+    </div>
+    <form class="talk row" id="talk" autocomplete="off">
+      <label for="words" id="wordsLabel">Call across the pond</label>
+      <input type="text" id="words" maxlength="200" placeholder="Say something to them">
+      <button type="submit" id="send">Say it</button>
+    </form>
+    <p class="small" id="talkNote" aria-live="polite"></p>
+  </div>
+</section>
+
+<!-- ═════════ The album ═════════ -->
+<section id="album">
+  <h2>What you keep</h2>
+  <p class="text" id="albumNote"></p>
+  <div class="prints" id="prints"></div>
+  <div class="row"><button type="button" id="morePrints" hidden>Show older games</button></div>
+  <div class="tablewrap">
+    <table id="tally">
+      <thead><tr><th scope="col">Across the pond</th><th scope="col">Games</th><th scope="col">You won</th><th scope="col">They won</th><th scope="col">Drawn</th><th scope="col">Now playing</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ═════════ Reading the ice ═════════ -->
+<section id="reading">
+  <h2>Reading the ice</h2>
+  <p class="text">This is chess with nothing in the rules changed. The pond shows you one true thing about the position, worked out by the rules and never by the model: what can be taken, right now, for nothing.</p>
+  <div class="cols">
+    <div><h3>Cracks under a piece</h3><p>The other side can take it and come out at least a pawn ahead. Short cracks mean about a pawn. Long cracks with dark water mean a piece or more. A guarded piece that can only be swapped evenly stands on sound ice.</p></div>
+    <div><h3>Before you step</h3><p>Pick up a piece. <span class="swatch"></span> Solid yellow is a safe landing. <span class="swatch hollow"></span> Hollow yellow on cracks is a square where you would lose it. Point at a square and the whole pond shows what would be cracked after the move.</p></div>
+    <div><h3>Their ice too</h3><p>A crack under a navy coat is something you can win. The line under the pond says the same in words, with the real chess names, so what you learn here works on any board.</p></div>
+    <div><h3>Three settings</h3><p>Both sides, mine only, or off. Start with both. Turn it down when you find you have already seen the crack before it is drawn.</p></div>
+    <div><h3>What the ice cannot see</h3><p>It shows what can be taken right now. It does not look two moves ahead, so forks, pins and checkmates are still yours to find. Check is the one exception: the king's own square cracks.</p></div>
+    <div><h3>Where it cracked</h3><p>When a game ends, the pond picks out the three moves that cost the most, yours or theirs, and says what each left on thin ice. Press one to see the pond as it stood.</p></div>
+  </div>
+
+  <h2>Who is who</h2>
+  <p class="text">Each figure is drawn so that you can tell it from across the pond, and each leaves its own kind of mark, so the ice slowly fills with a drawing of the game. Yours are red, theirs navy.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th></th><th scope="col">On the pond</th><th scope="col">In a chess book</th><th scope="col">How it moves</th><th scope="col">What it leaves on the ice</th></tr></thead>
+    <tbody id="legend"></tbody>
+  </table></div>
+
+  <h2>The rest of the rules</h2>
+  <div class="cols">
+    <div><h3>A turn</h3><p>Pick up one of your figures, then press the square it goes to. With the keyboard, the arrow keys walk the pond and Enter picks up and puts down. You always play red, and red moves first.</p></div>
+    <div><h3>Check and checkmate</h3><p>A king that could be taken is in check and has to get out of it at once. If he cannot, that is checkmate: the ice gives way, he goes in to his chest, and the game is over. He is fished out and given tea.</p></div>
+    <div><h3>Castling</h3><p>Once a game, if neither has moved and nothing stands between them, the king steps two squares towards a fishing hut and the hut hops over him. Not while he is in check, and not across a square that is attacked.</p></div>
+    <div><h3>The far bank</h3><p>A little one that crosses the whole pond comes back as a queen, a hut, a skater or a pony. You choose. A pawn that has just gone two squares can be taken in passing by a pawn beside it, on the very next move only.</p></div>
+    <div><h3>Nobody wins</h3><p>A draw is a side with no move to make and no check, the same position three times, fifty moves each with nothing taken and no pawn moved, or too few pieces left to give checkmate.</p></div>
+    <div><h3>Giving up</h3><p>Nils and Greta give a game up when they are hopelessly behind, so a won game does not have to be dragged to the end. The Ferryman never does. You can give up too; it counts as a loss.</p></div>
+    <div><h3>Take back</h3><p>As often as you like, until the game is over. It takes back your move and their answer.</p></div>
+    <div><h3>Your game is kept</h3><p>Close the window in the middle of a game and it is waiting when you come back.</p></div>
+  </div>
+</section>
+
+<!-- ═════════ Settings ═════════ -->
+<section id="settings">
+  <h2>Settings</h2>
+  <div class="row">
+    <button type="button" id="model" aria-pressed="true">A model plays the navy coats</button>
+    <label class="pick">Model <select id="modelName"></select></label>
+  </div>
+  <p class="text" id="modelNote" aria-live="polite"></p>
+  <p class="small" id="choiceNote"></p>
+  <p class="small">The rules always decide which moves are legal, and they score every one. The slate holds the few moves an opponent may choose from: usually the strongest, plus the ones that suit their temper. A local AI model, run by Ollama on this computer, picks one by its letter and says a line. What is on thin ice is worked out by the rules alone.</p>
+
+  <h3 class="gap">How hard they play</h3>
+  <p class="text">Each opponent has five levels around their own game. Lose twice running to one of them and they play a notch gentler; win twice running and they sharpen. A new level starts with the next game.</p>
+  <div class="tablewrap">
+    <table id="levels">
+      <thead><tr><th scope="col">Across the pond</th><th scope="col">Level</th><th scope="col">What goes on the slate</th><th scope="col">Change it</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <div class="row"><button type="button" id="pin" aria-pressed="false">Keep the levels where they are</button></div>
+</section>
+
+<footer>
+  <p class="small">Everything stays on this computer: the game, the album and the model. The lettering comes from Google Fonts and falls back to fonts already on Windows without internet.</p>
+</footer>
+
+</main>
+<script type="module" src="/static/js/app.js"></script>
+</body>
+</html>

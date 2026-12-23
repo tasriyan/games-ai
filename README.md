@@ -16,6 +16,10 @@ Classic games reimagined with AI features for a more personal gaming experience.
 
 [![The Pigeon Yard: pigeons on tin roofs, four lettered moves on the washing line and a bird circling while the model chooses](./long_nardi/docs/mid-game.jpg)](./long_nardi)
 
+**[Thin Ice](./thin_ice)** - Chess on a frozen pond, for players who keep losing pieces without seeing why. The ice cracks under any piece that can be taken for nothing, yours or theirs, and marks where a piece you have picked up would be safe. Three opponents on the far bank are played by a small AI model on your own computer, choosing from a slate of moves the rules wrote. Each plays gentler after you lose twice and sharper after you win twice, and every finished game is kept as a drawing of the trails its pieces left.
+
+[![Thin Ice: red and navy figures on a frozen pond, the opponent's moves on a slate, yellow marks on the safe squares and cracked ice where a knight would be taken](./thin_ice/docs/mid-game.jpg)](./thin_ice)
+
 ## Requirements
 
 - Windows (local execution)
@@ -55,6 +59,14 @@ python -m long_nardi.main
 ```
 
 It needs nothing installed either. If [Ollama](https://ollama.com) is running with a model pulled (the game was built with `qwen3:8b`), that model plays the neighbour; otherwise the game's own rules do.
+
+To play Thin Ice:
+
+```bash
+python -m thin_ice.main
+```
+
+It needs nothing installed either, and uses Ollama the same way (it was built with `bonsai-2:9b`). Without a model the pond's own rules play the far bank.
 
 ## Roadmap
 
