@@ -1,0 +1,2 @@
+# These run on Linux and must keep Unix line endings.
+/installer/linux/*.sh text eol=lf

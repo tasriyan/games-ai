@@ -1,0 +1,99 @@
+# Builds the installers on each system, installs them there and checks that the games start.
+# A tag such as v1.2.0 also publishes them on the Releases page.
+name: Installers
+
+on:
+  push:
+    tags: ["v[0-9]*.[0-9]*.[0-9]*"]
+  pull_request:
+    paths: ["installer/**", ".github/workflows/installers.yml"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version number, such as 1.2.0
+        default: 1.0.0
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: windows-x64, os: windows-latest}
+          - {name: macos-arm64, os: macos-latest}
+          - {name: macos-x64, os: macos-15-intel}
+          - {name: linux-x64, os: ubuntu-22.04}   # an older system, so the games run on older Linuxes too
+    env:
+      VERSION: ${{ github.ref_type == 'tag' && github.ref_name || inputs.version || '1.0.0' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: installer/requirements.txt
+      - run: python -m pip install -r installer/requirements.txt
+
+      - name: Get NSIS
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: if (-not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) { choco install nsis -y --no-progress }
+
+      - name: Build
+        shell: bash
+        run: python installer/build.py --version "$VERSION"
+
+      - name: Install and check (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = (Get-Item installer/dist/*.exe).FullName
+          $app = "$env:LOCALAPPDATA\Programs\Games-AI"
+          $p = Start-Process $setup /S -Wait -PassThru
+          if ($p.ExitCode) { throw "The installer ended with $($p.ExitCode)" }
+          python installer/smoke.py $app
+          if ($LASTEXITCODE) { exit 1 }
+          Start-Process "$app\Uninstall.exe" "/S _?=$app" -Wait
+          if (Test-Path "$app\Thin Ice.exe") { throw "The uninstaller left the games behind" }
+
+      - name: Install and check (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          sudo installer -pkg installer/dist/*.pkg -target /
+          python installer/smoke.py /Applications/Games-AI
+
+      - name: Install and check (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sh installer/dist/*.run
+          python installer/smoke.py ~/.local/opt/games-ai
+          sh ~/.local/opt/games-ai/uninstall.sh
+          test ! -e ~/.local/opt/games-ai
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: installer/dist/*
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --title "Games-AI $TAG" --generate-notes

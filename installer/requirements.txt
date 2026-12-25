@@ -1,0 +1,13 @@
+# What goes into the installers. Only the libraries the games import, pinned so every build is alike.
+langchain==0.3.26
+langchain-core==0.3.69
+langchain-community==0.3.27
+langchain-openai==0.3.28
+langchain-anthropic==0.3.17
+langgraph==0.5.3
+openai==1.91.0
+anthropic==0.57.1
+
+# Build tools
+pyinstaller>=6.11,<7
+pillow>=11

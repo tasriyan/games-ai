@@ -16,7 +16,9 @@ import logging
 import os
 import queue
 import secrets
+import shutil
 import subprocess
+import sys
 import threading
 import time
 import urllib.request
@@ -394,20 +396,32 @@ class PondApp:
         return {"ok": True}
 
 
+def _app_browsers() -> list:
+    """(name, program) of each installed browser that can show a page in a window without tabs or an address bar."""
+    if sys.platform == "win32":
+        roots = [os.environ.get(name) for name in ("ProgramFiles(x86)", "ProgramFiles", "LocalAppData")]
+        found = [(name, os.path.join(root, *tail)) for name, tail in (
+            ("Microsoft Edge", ("Microsoft", "Edge", "Application", "msedge.exe")),
+            ("Google Chrome", ("Google", "Chrome", "Application", "chrome.exe"))) for root in roots if root]
+    elif sys.platform == "darwin":
+        found = [(name, os.path.join(root, f"{name}.app", "Contents", "MacOS", name))
+                 for name in ("Google Chrome", "Microsoft Edge", "Chromium")
+                 for root in ("/Applications", os.path.expanduser("~/Applications"))]
+    else:
+        found = [(name, shutil.which(command) or "") for name, command in (
+            ("Google Chrome", "google-chrome"), ("Google Chrome", "google-chrome-stable"),
+            ("Microsoft Edge", "microsoft-edge"), ("Chromium", "chromium"), ("Chromium", "chromium-browser"))]
+    return [(name, exe) for name, exe in found if os.path.isfile(exe)]
+
+
 def open_window(url: str) -> str:
     """Open the game in a window of its own (Edge or Chrome 'app' window), or failing that a browser tab."""
-    roots = [os.environ.get(name) for name in ("ProgramFiles(x86)", "ProgramFiles", "LocalAppData")]
-    candidates = [("Microsoft Edge", os.path.join("Microsoft", "Edge", "Application", "msedge.exe")),
-                  ("Google Chrome", os.path.join("Google", "Chrome", "Application", "chrome.exe"))]
-    for name, tail in candidates:
-        for root in roots:
-            exe = os.path.join(root, tail) if root else ""
-            if exe and os.path.isfile(exe):
-                try:
-                    subprocess.Popen([exe, f"--app={url}", "--window-size=1000,1040"],
-                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                    return name
-                except OSError as e:
-                    logger.warning(f"Could not start {name}: {e}")
+    for name, exe in _app_browsers():
+        try:
+            subprocess.Popen([exe, f"--app={url}", "--window-size=1000,1040"],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return name
+        except OSError as e:
+            logger.warning(f"Could not start {name}: {e}")
     webbrowser.open(url)
     return "your default browser"

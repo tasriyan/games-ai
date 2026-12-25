@@ -20,13 +20,13 @@ Classic games reimagined with AI features for a more personal gaming experience.
 
 [![Thin Ice: red and navy figures on a frozen pond, the opponent's moves on a slate, yellow marks on the safe squares and cracked ice where a knight would be taken](./thin_ice/docs/mid-game.jpg)](./thin_ice)
 
-## Requirements
+## Installing
 
-- Windows (local execution)
-- Python 3.13
-- Microsoft Edge or Google Chrome, for the game windows
+There are installers for Windows, macOS and Linux that put all four games on your computer. They bring everything they need, Python included. Get one from the [Releases page](https://github.com/tasriyan/games-ai/releases), or [build it yourself](./installer/readme.md#building). The [installer readme](./installer/readme.md) covers the steps for each system, where saves are kept and how to remove the games.
 
-## Getting Started
+## Running from Source
+
+You need Python 3.13. The games open in a window of their own with Microsoft Edge or Google Chrome, and in a browser tab without them.
 
 Each game has its own folder with specific setup instructions. Clone the repo and check out individual game READMEs.
 
