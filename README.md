@@ -22,7 +22,7 @@ Classic games reimagined with AI features for a more personal gaming experience.
 
 ## Installing
 
-There are installers for Windows, macOS and Linux that put all four games on your computer. They bring everything they need, Python included. Get one from the [Releases page](https://github.com/tasriyan/games-ai/releases), or [build it yourself](./installer/readme.md#building). The [installer readme](./installer/readme.md) covers the steps for each system, where saves are kept and how to remove the games.
+There are installers for Windows, macOS and Linux that put all four games on your computer. They bring everything they need, Python included. Get one from the [Releases page](https://github.com/tasriyan/games-ai/releases), use [Chocolatey, Homebrew, apt or dnf](./installer/readme.md#with-a-package-manager), or [build it yourself](./installer/readme.md#building). The [installer readme](./installer/readme.md) covers the steps for each system, where saves are kept and how to remove the games.
 
 ## Running from Source
 

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>games-ai</id>
+    <version>0.0.0</version> <!-- packages.py gives the real one -->
+    <title>Games-AI</title>
+    <authors>tasriyan</authors>
+    <owners>tasriyan</owners>
+    <projectUrl>https://github.com/tasriyan/games-ai</projectUrl>
+    <packageSourceUrl>https://github.com/tasriyan/games-ai/tree/main/installer/chocolatey</packageSourceUrl>
+    <projectSourceUrl>https://github.com/tasriyan/games-ai</projectSourceUrl>
+    <bugTrackerUrl>https://github.com/tasriyan/games-ai/issues</bugTrackerUrl>
+    <licenseUrl>https://github.com/tasriyan/games-ai/blob/main/LICENSE</licenseUrl>
+    <iconUrl>https://raw.githubusercontent.com/tasriyan/games-ai/main/installer/icons/games-ai.png</iconUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <tags>games minesweeper chess nardi backgammon morris ollama ai</tags>
+    <summary>Four classic games reimagined: Minesweeper, Nine Moons, The Pigeon Yard and Thin Ice.</summary>
+    <description>Classic games reimagined with small AI features.
+
+- **Minesweeper** in a haunted hotel at night
+- **Nine Moons**: Nine Men's Morris, the Sun against the Moon
+- **The Pigeon Yard**: long nardi flown by pigeons
+- **Thin Ice**: chess on a frozen pond
+
+The games open in Microsoft Edge or Google Chrome, or in the default browser. AI is optional: they use a local model through Ollama if you have one.
+
+The games are installed for the user who runs Chocolatey. Saves are kept when the package is removed.</description>
+    <releaseNotes>https://github.com/tasriyan/games-ai/releases</releaseNotes>
+  </metadata>
+  <files>
+    <file src="tools\**" target="tools" />
+  </files>
+</package>

@@ -1,5 +1,8 @@
-# Builds the installers on each system, installs them there and checks that the games start.
-# A tag such as v1.2.0 also publishes them on the Releases page.
+# Builds the installers and the packages for Chocolatey, Homebrew, apt and dnf, installs each one and checks
+# that the games start. A tag such as v1.2.0 also publishes them:
+#   - on the Releases page
+#   - as the Homebrew cask, by a commit to Casks/games-ai.rb on main
+#   - on chocolatey.org, if the repository has a secret named CHOCOLATEY_API_KEY
 name: Installers
 
 on:
@@ -16,6 +19,9 @@ on:
 permissions:
   contents: read
 
+env:
+  VERSION: ${{ github.ref_type == 'tag' && github.ref_name || inputs.version || '1.0.0' }}
+
 jobs:
   build:
     name: ${{ matrix.name }}
@@ -29,8 +35,6 @@ jobs:
           - {name: macos-arm64, os: macos-latest}
           - {name: macos-x64, os: macos-15-intel}
           - {name: linux-x64, os: ubuntu-22.04}   # an older system, so the games run on older Linuxes too
-    env:
-      VERSION: ${{ github.ref_type == 'tag' && github.ref_name || inputs.version || '1.0.0' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -62,6 +66,22 @@ jobs:
           Start-Process "$app\Uninstall.exe" "/S _?=$app" -Wait
           if (Test-Path "$app\Thin Ice.exe") { throw "The uninstaller left the games behind" }
 
+      - name: Package and check (Chocolatey)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $app = "$env:LOCALAPPDATA\Programs\Games-AI"
+          Remove-Item $app -Recurse -Force -ErrorAction SilentlyContinue
+          python installer/packages.py chocolatey --version $env:VERSION
+          if ($LASTEXITCODE) { exit 1 }
+          choco install games-ai --source installer/dist --yes --no-progress
+          if ($LASTEXITCODE) { exit 1 }
+          python installer/smoke.py $app
+          if ($LASTEXITCODE) { exit 1 }
+          choco uninstall games-ai --yes
+          if ($LASTEXITCODE) { exit 1 }
+          if (Test-Path $app) { throw "Chocolatey left the games behind" }
+
       - name: Install and check (macOS)
         if: runner.os == 'macOS'
         run: |
@@ -76,24 +96,98 @@ jobs:
           sh ~/.local/opt/games-ai/uninstall.sh
           test ! -e ~/.local/opt/games-ai
 
+      - name: Package and check (deb and rpm)
+        if: runner.os == 'Linux'
+        run: |
+          id=$(docker create goreleaser/nfpm:v2.49.2)
+          sudo docker cp "$id:/usr/bin/nfpm" /usr/local/bin/nfpm
+          python installer/packages.py linux --version "$VERSION"
+          sudo apt-get install -y ./installer/dist/*.deb
+          python installer/smoke.py /opt/games-ai
+          sudo apt-get remove -y games-ai
+          test ! -e /opt/games-ai
+          docker run --rm -v "$PWD:/repo:ro" -w /repo fedora:latest sh -ec '
+            dnf install -y -q python3 ./installer/dist/*.rpm
+            python3 installer/smoke.py /opt/games-ai
+            dnf remove -y -q games-ai
+            test ! -e /opt/games-ai'
+
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.name }}
           path: installer/dist/*
           if-no-files-found: error
 
+  homebrew:
+    name: homebrew
+    needs: build
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: macos-*
+          path: installer/dist
+          merge-multiple: true
+      - name: Install and check
+        run: |
+          brew tap-new --no-git games-ai/try
+          python3 installer/packages.py homebrew --version "$VERSION" --base-url "file://$PWD/installer/dist" \
+            --output "$(brew --repository games-ai/try)/Casks/games-ai.rb"
+          brew install --cask games-ai/try/games-ai
+          python3 installer/smoke.py /Applications/Games-AI
+          brew uninstall --cask games-ai
+          test ! -e /Applications/Games-AI
+
   release:
     if: github.ref_type == 'tag'
-    needs: build
+    needs: [build, homebrew]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
       - uses: actions/download-artifact@v8
         with:
-          path: dist
+          path: installer/dist
           merge-multiple: true
-      - env:
+      - name: Publish on the Releases page
+        env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --title "Games-AI $TAG" --generate-notes
+        run: |
+          cd installer/dist
+          sha256sum ./* > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" ./* --title "Games-AI $GITHUB_REF_NAME" --generate-notes
+      - name: Update the Homebrew cask
+        run: |
+          python3 installer/packages.py homebrew --version "$VERSION" --output Casks/games-ai.rb
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks/games-ai.rb
+          git diff --cached --quiet || { git commit -m "Homebrew cask: $GITHUB_REF_NAME"; git push origin HEAD:main; }
+
+  chocolatey:
+    name: chocolatey.org
+    if: github.ref_type == 'tag'
+    needs: release
+    runs-on: windows-latest
+    env:
+      CHOCOLATEY_API_KEY: ${{ secrets.CHOCOLATEY_API_KEY }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows-x64
+      - name: Publish on chocolatey.org
+        shell: pwsh
+        run: |
+          if (-not $env:CHOCOLATEY_API_KEY) {
+            Write-Output "::notice::Not sent to chocolatey.org: the repository has no CHOCOLATEY_API_KEY secret."
+            exit 0
+          }
+          choco push (Get-Item *.nupkg).FullName --source https://push.chocolatey.org/ --api-key $env:CHOCOLATEY_API_KEY
