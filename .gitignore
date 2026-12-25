@@ -21,3 +21,10 @@ __pycache__/
 
 # The Pigeon Yard loft and preferences, written when the game runs.
 /long_nardi/save/
+
+# Thin Ice album, preferences and the count of the model's choices, written when the game runs.
+/thin_ice/save/
+
+# What installer/build.py makes.
+/installer/build/
+/installer/dist/

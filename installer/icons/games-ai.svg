@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- One night, four games: the Moon in her gold ring, a pigeon off the tin roofs, the hotel, the cracked pond. -->
+  <defs>
+    <clipPath id="tile"><rect x="16" y="16" width="480" height="480" rx="104"/></clipPath>
+    <linearGradient id="night" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#101a4d"/><stop offset=".55" stop-color="#3a2f7d"/><stop offset=".78" stop-color="#d9657a"/>
+    </linearGradient>
+    <linearGradient id="ice" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d8f0f5"/><stop offset="1" stop-color="#7db4cc"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="512" height="512" fill="url(#night)"/>
+    <g fill="#fff3c9"><circle cx="72" cy="112" r="6"/><circle cx="128" cy="62" r="4"/><circle cx="138" cy="184" r="4"/><circle cx="452" cy="84" r="5"/><circle cx="466" cy="262" r="4"/></g>
+    <!-- Nine Moons -->
+    <circle cx="296" cy="186" r="138" fill="none" stroke="#f2bd4b" stroke-width="12"/>
+    <circle cx="296" cy="186" r="118" fill="#fff1c4"/>
+    <g fill="#ecd595"><circle cx="352" cy="118" r="19"/><circle cx="378" cy="178" r="11"/><circle cx="250" cy="106" r="12"/></g>
+    <!-- Minesweeper's hotel -->
+    <g transform="translate(-20 0)">
+    <path d="M40 388V262H60V236H84V206H96V236H122V262H168V388Z" fill="#160f36"/>
+    <g fill="#ffc94d"><rect x="58" y="280" width="24" height="32"/><rect x="126" y="280" width="24" height="32"/><rect x="92" y="328" width="24" height="32"/></g>
+    <rect x="92" y="280" width="24" height="32" fill="#e5432b"/>
+    <g fill="#4b3f86"><rect x="58" y="328" width="24" height="32"/><rect x="126" y="328" width="24" height="32"/></g>
+    </g>
+    <!-- Thin Ice -->
+    <path d="M0 384Q256 362 512 384V512H0Z" fill="url(#ice)"/>
+    <path d="M150 512L186 462L160 428L214 404L206 376M186 462L262 446L312 474L300 512M262 446L290 408L352 400M312 474L392 452L420 416M392 452L450 484" fill="none" stroke="#1c3a66" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+    <!-- The red coat, a pawn on the ice -->
+    <g fill="#e5432b" stroke="#160f36" stroke-width="9" stroke-linejoin="round">
+      <path d="M378 432Q382 392 402 364H426Q446 392 450 432Z"/><circle cx="414" cy="342" r="27"/>
+    </g>
+    <!-- The Pigeon Yard: wings up, crossing the Moon -->
+    <g stroke="#160f36" stroke-width="9" stroke-linejoin="round">
+      <path d="M268 212Q300 122 390 70Q396 160 338 232Z" fill="#8d93b8"/>
+      <path d="M196 260L146 238L153 265L140 290L204 292Z" fill="#6d7299"/>
+      <path d="M168 280Q206 218 290 210Q318 176 350 184Q374 190 376 214Q362 224 358 246Q340 306 262 310Q204 310 168 280Z" fill="#f4f1ea"/>
+      <path d="M306 238Q262 150 172 118Q174 210 246 268Q288 274 306 238Z" fill="#c9cde2"/>
+      <path d="M374 204L404 214L374 224Z" fill="#f2bd4b"/>
+    </g>
+    <path d="M322 240Q344 250 358 238Q352 268 336 280Q318 266 322 240Z" fill="#3fa58c"/>
+    <circle cx="350" cy="206" r="7" fill="#160f36"/>
+  </g>
+</svg>
