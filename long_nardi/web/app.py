@@ -8,7 +8,8 @@ server of the other games in this folder.
 - /api/<action> takes what the page asks for: the neighbour's choice, a line, a finished game.
 - Listens on 127.0.0.1 only. Every /api call needs the key that is written into the page when it is
   served, so another web page open in the same browser cannot drive the game or read the loft.
-- Opens the page in its own window, and stops when that window is closed.
+- Opens the page in its own window, and stops when that window is closed. When the computer goes to sleep the
+  browser cuts the stream as well, but without the goodbye the page says when it is closed. Then it is waited for.
 """
 import hmac
 import json
@@ -38,7 +39,9 @@ APP_ID = "pigeon-yard"
 DEFAULT_PORT = 47620
 STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 HEARTBEAT_SECONDS = 1.0     # how often the stream is poked, which is also how fast a closed window is noticed
-CLOSE_GRACE_SECONDS = 3.0   # a reload reconnects well inside this
+CLOSE_GRACE_SECONDS = 3.0   # after a window has said goodbye. A reload says it too, and reconnects well inside this
+LOST_GRACE_SECONDS = 600.0  # after a window has gone without a word. The time the computer sleeps doesn't count
+LOOK_SECONDS = 0.25         # how often it is looked for in the meantime
 MAX_BODY = 24 * 1024
 
 CONTENT_TYPES = {
@@ -249,6 +252,7 @@ class YardApp:
         self._open_browser = open_browser
         self._auto_exit = auto_exit
         self._httpd = None
+        self._goodbye, self._turn = False, 0
         self.hosts = set()
         self.origins = set()
 
@@ -265,6 +269,7 @@ class YardApp:
             "name": self._name,
             "prefs": self._set_prefs,
             "quit": lambda d: self._quit(),
+            "goodbye": lambda d: self._hear_goodbye(),
         }
         self.hub.on_change = self._clients_changed
 
@@ -369,18 +374,31 @@ class YardApp:
             return False
 
     def _clients_changed(self, count: int):
-        """When the last window has been closed for a few seconds, stop."""
-        if count or not self._auto_exit or not self.hub.ever_connected or self.stopping.is_set():
-            return
+        """When the last window has been closed, stop. Closing the lid of the computer doesn't end a game."""
+        self._turn += 1
+        if count:
+            self._goodbye = False
+        elif self._auto_exit and self.hub.ever_connected and not self.stopping.is_set():
+            threading.Thread(target=self._wait_for_a_window, args=(self._turn,), daemon=True).start()
 
-        def check():
-            if self.hub.count() == 0:
-                logger.info("The game window was closed")
+    def _wait_for_a_window(self, turn: int):
+        waited, before, told = 0.0, time.monotonic(), False
+        while not self.stopping.wait(LOOK_SECONDS) and turn == self._turn and not self.hub.count():
+            if not self._goodbye and waited > CLOSE_GRACE_SECONDS and not told:
+                told = True
+                logger.info("The game window doesn't listen any more. It is waited for, in case the computer goes to sleep: "
+                            f"{LOST_GRACE_SECONDS / 60:.0f} minutes at most. Ctrl+C stops the game")
+            now = time.monotonic()
+            waited, before = waited + min(now - before, 2 * LOOK_SECONDS), now   # a longer step than that was spent asleep
+            if waited >= (CLOSE_GRACE_SECONDS if self._goodbye else LOST_GRACE_SECONDS):
+                logger.info("The game window was closed" if self._goodbye else "The game window is gone")
                 self.stopping.set()
 
-        timer = threading.Timer(CLOSE_GRACE_SECONDS, check)
-        timer.daemon = True
-        timer.start()
+    def _hear_goodbye(self) -> dict:
+        self._goodbye = True
+        if not self.hub.count():
+            self._clients_changed(0)   # it was waited for already. This may be a reload, so its few seconds begin now
+        return {"ok": True}
 
     def _quit(self) -> dict:
         timer = threading.Timer(0.2, self.stopping.set)

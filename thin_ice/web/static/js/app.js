@@ -701,17 +701,43 @@ function wire() {
   });
 }
 
+let line = null, searching = false;   // the stream, and whether the game is being looked for because the stream was cut
 function listen() {
-  const stream = new EventSource('/api/events?k=' + encodeURIComponent(KEY));
+  const stream = line = new EventSource('/api/events?k=' + encodeURIComponent(KEY));
   stream.addEventListener('voice', e => { try { server.voice = JSON.parse(e.data); showSettings(); } catch (err) { /* a damaged message is skipped */ } });
   stream.addEventListener('bye', () => {
-    stream.close();
+    hangUp();
     $('readout').textContent = 'Thin Ice has stopped. You can close this window.';
     setTimeout(() => window.close(), 600);                    // the game's own window may close itself; a browser tab usually may not
   });
-  // The stream gives up for good when it is refused, which is what an old key looks like. Asking again finds out.
-  stream.addEventListener('error', () => { if (stream.readyState === EventSource.CLOSED) ask('state'); });
+  stream.addEventListener('error', () => { if (stream === line) missing(); });
 }
+function hangUp() { if (line) line.close(); line = null; }
+
+/** The stream is cut when the game is stopped, but also when the computer goes to sleep. Then the game is still there
+ *  afterwards: look for it until it answers. The board is in this page, so it goes on where it was. */
+async function missing() {
+  hangUp();
+  if (searching) return;
+  searching = true;
+  for (let tries = 1; ; tries++) {
+    try {
+      const reply = await fetch('/api/state', { headers: { 'X-Pond-Key': KEY } });
+      if (reply.status === 403) return staleKey();
+      server.voice = (await reply.json()).voice;
+      break;
+    } catch (e) { /* it does not answer yet */ }
+    await new Promise(done => setTimeout(done, Math.min(5000, 700 * tries)));
+  }
+  searching = false;
+  showSettings();
+  listen();
+}
+// A window that is closed or reloaded says goodbye. One that goes without a word is waited for.
+addEventListener('pagehide', () => {
+  fetch('/api/goodbye', { method: 'POST', keepalive: true, headers: { 'X-Pond-Key': KEY } }).catch(() => {});
+});
+addEventListener('pageshow', e => { if (e.persisted) missing(); });
 
 /* ───────── Start ───────── */
 
