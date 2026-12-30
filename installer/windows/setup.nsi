@@ -25,7 +25,7 @@ VIAddVersionKey "LegalCopyright" "MIT License"
 !define MUI_ICON "..\icons\games-ai.ico"
 !define MUI_UNICON "..\icons\games-ai.ico"
 !define MUI_ABORTWARNING
-!define MUI_WELCOMEPAGE_TEXT "This installs Minesweeper, Nine Moons, The Pigeon Yard and Thin Ice for you on this computer.$\r$\n$\r$\nPlease close any of these games that are open, then click Next."
+!define MUI_WELCOMEPAGE_TEXT "This installs Minesweeper, Nine Moons, The Pigeon Yard, Thin Ice and Three Lies for you on this computer.$\r$\n$\r$\nPlease close any of these games that are open, then click Next."
 !define MUI_FINISHPAGE_TEXT "The games are in your Start menu, in the ${APP} folder."
 
 !insertmacro MUI_PAGE_WELCOME
@@ -57,6 +57,7 @@ VIAddVersionKey "LegalCopyright" "MIT License"
     !insertmacro STOP_IF_RUNNING "Nine Moons"
     !insertmacro STOP_IF_RUNNING "The Pigeon Yard"
     !insertmacro STOP_IF_RUNNING "Thin Ice"
+    !insertmacro STOP_IF_RUNNING "Three Lies"
 !macroend
 
 Section "The games" SecGames
@@ -72,6 +73,7 @@ Section "The games" SecGames
     CreateShortcut "$SMPROGRAMS\${APP}\Nine Moons.lnk" "$INSTDIR\Nine Moons.exe"
     CreateShortcut "$SMPROGRAMS\${APP}\The Pigeon Yard.lnk" "$INSTDIR\The Pigeon Yard.exe"
     CreateShortcut "$SMPROGRAMS\${APP}\Thin Ice.lnk" "$INSTDIR\Thin Ice.exe"
+    CreateShortcut "$SMPROGRAMS\${APP}\Three Lies.lnk" "$INSTDIR\Three Lies.exe"
 
     WriteRegStr HKCU "Software\${APP}" "InstallDir" "$INSTDIR"
     WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "${APP}"
@@ -91,6 +93,7 @@ Section /o "Shortcuts on the desktop" SecDesktop
     CreateShortcut "$DESKTOP\Nine Moons.lnk" "$INSTDIR\Nine Moons.exe"
     CreateShortcut "$DESKTOP\The Pigeon Yard.lnk" "$INSTDIR\The Pigeon Yard.exe"
     CreateShortcut "$DESKTOP\Thin Ice.lnk" "$INSTDIR\Thin Ice.exe"
+    CreateShortcut "$DESKTOP\Three Lies.lnk" "$INSTDIR\Three Lies.exe"
     WriteRegDWORD HKCU "Software\${APP}" "DesktopShortcuts" 1
 SectionEnd
 
@@ -103,6 +106,7 @@ Section "Uninstall"
     Delete "$INSTDIR\Nine Moons.exe"
     Delete "$INSTDIR\The Pigeon Yard.exe"
     Delete "$INSTDIR\Thin Ice.exe"
+    Delete "$INSTDIR\Three Lies.exe"
     Delete "$INSTDIR\Uninstall.exe"
     SetOutPath "$TEMP"
     RMDir "$INSTDIR"
@@ -111,6 +115,7 @@ Section "Uninstall"
     Delete "$SMPROGRAMS\${APP}\Nine Moons.lnk"
     Delete "$SMPROGRAMS\${APP}\The Pigeon Yard.lnk"
     Delete "$SMPROGRAMS\${APP}\Thin Ice.lnk"
+    Delete "$SMPROGRAMS\${APP}\Three Lies.lnk"
     RMDir "$SMPROGRAMS\${APP}"
 
     ReadRegDWORD $0 HKCU "Software\${APP}" "DesktopShortcuts"
@@ -119,12 +124,13 @@ Section "Uninstall"
         Delete "$DESKTOP\Nine Moons.lnk"
         Delete "$DESKTOP\The Pigeon Yard.lnk"
         Delete "$DESKTOP\Thin Ice.lnk"
+        Delete "$DESKTOP\Three Lies.lnk"
     ${EndIf}
     DeleteRegKey HKCU "${UNINSTALL_KEY}"
     DeleteRegKey HKCU "Software\${APP}"
 SectionEnd
 
-LangString DescGames ${LANG_ENGLISH} "The four games, with shortcuts in the Start menu."
+LangString DescGames ${LANG_ENGLISH} "The five games, with shortcuts in the Start menu."
 LangString DescDesktop ${LANG_ENGLISH} "A desktop shortcut for each game."
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
     !insertmacro MUI_DESCRIPTION_TEXT ${SecGames} $(DescGames)

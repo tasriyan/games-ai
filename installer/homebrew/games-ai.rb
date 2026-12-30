@@ -8,7 +8,7 @@ cask "games-ai" do
 
   url "@BASE_URL@/Games-AI-#{version}-macos-#{arch}.pkg"
   name "Games-AI"
-  desc "Four classic games reimagined with small AI features"
+  desc "Five games with small AI features"
   homepage "https://github.com/tasriyan/games-ai"
 
   pkg "Games-AI-#{version}-macos-#{arch}.pkg"

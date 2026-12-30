@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>The view from the window</title>
+<style>body{margin:0;background:#111;color:#ddd;font:14px/1.4 system-ui}#frame{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden}canvas,img{position:absolute;left:0;top:0;width:100%;height:100%}pre{margin:0;padding:6px;position:fixed;z-index:1;opacity:.8}</style></head>
+<body><pre id="log"></pre><div id="frame"><canvas id="c"></canvas></div>
+<script type="module">
+// look.html?night=1&cam=main&tide=0&t=3&w=1280&box=x,y,w,h    the live window alone, to judge the sky and the sea. Without t it moves.
+// look.html?with=1-room&cam=main&tide=0                       behind the finished picture, to see whether the two fit together.
+import { Outside } from '../web/static/window.js';
+const q = new URLSearchParams(location.search), N = (k, d) => +(q.get(k) ?? d), c = document.getElementById('c'), over = q.get('with'), all = over ? await (await fetch('../web/static/pictures.json', { cache: 'no-store' })).json() : {};
+const box = over ? all[over].box : q.get('box')?.split(',').map(Number) || [0, 0, 100, 100], size = over ? all[over].size : [1760, 990], W = N('w', over ? innerWidth * box[2] / 100 : 1280), say = s => document.getElementById('log').textContent = window.state = s;
+c.width = W; c.height = Math.round(W * box[3] / box[2] * 9 / 16); Object.assign(c.style, { left: box[0] + '%', top: box[1] + '%', width: box[2] + '%', height: box[3] + '%' }); if (over) document.getElementById('frame').insertAdjacentHTML('beforeend', `<img src="../web/static/pictures/${over}.webp" alt="">`);
+const o = window.o = new Outside(c);
+try { const t0 = performance.now(); await o.show(over ? +over[0] : N('night', 1)); const ms = Math.round(performance.now() - t0); o.look(q.get('cam') || 'main', box, size); o.tide = o.wanted = N('tide', 0);
+  const px = new Uint8Array(4), draw = t => { const a = performance.now(); o.frame(o.t0 + t * 1000); o.gl.readPixels(0, 0, 1, 1, o.gl.RGBA, o.gl.UNSIGNED_BYTE, px); return performance.now() - a; }; draw(0); let d = 0; for (let i = 0; i < 8; i++) d += draw(N('t', 3)) / 8;
+  say(`night ${o.night}, ${o.cam}, tide ${o.tide}: ready in ${ms} ms, ${d.toFixed(1)} ms a frame at ${c.width} x ${c.height}`); if (!q.has('t')) { const go = n => { o.frame(n); requestAnimationFrame(go); }; requestAnimationFrame(go); } window.finished = true;
+} catch (e) { say('failed: ' + e.message.slice(0, 1500)); }
+</script></body></html>

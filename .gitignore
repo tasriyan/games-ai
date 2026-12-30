@@ -25,6 +25,11 @@ __pycache__/
 # Thin Ice album, preferences and the count of the model's choices, written when the game runs.
 /thin_ice/save/
 
+# Three Lies nights and preferences, written when the game runs, and what is on the way to its pictures.
+/three_lies/save/
+/three_lies/art/light/
+/three_lies/art/lists/
+
 # What installer/build.py makes.
 /installer/build/
 /installer/dist/

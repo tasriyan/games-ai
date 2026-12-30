@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Room renderer</title>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Pinyon+Script&display=block" rel="stylesheet">
+<style>body{margin:0;background:#111;color:#ddd;font:14px/1.4 system-ui}canvas{display:block;width:100%;height:auto}pre{margin:0;padding:8px;white-space:pre-wrap}</style></head>
+<body><pre id="log">starting</pre><canvas id="c"></canvas>
+<script type="module">
+// render.html?scene=room&night=1&cam=main&w=1600&h=900&spp=300&out=room&rect=x,y,w,h&tide=0&flood=0&rest=0
+// Traces the scene, shows it as it settles, then hands the linear light to the local server as floats: two halves of the passes, so the
+// noise can be judged, and the colours and slopes of what is seen, so it can be smoothed without losing edges.
+// Where the window is, the picture gets a hole: how much of the outside is seen through each point (hole) and how bright it is out there (out).
+// rest=2 lets the card rest twice as long as it works, tile by tile. ask=url keeps reading that number from an address instead. jobs=[{cam,out,tide,flood,rect,spp,w,h}…] takes several pictures in one go; list=file.json reads such a list, and jobs.py writes them.
+import { lettering } from './lettering.js';
+import { CAMERAS as ROOM } from '../web/static/cameras.js';
+import { MORE } from './cameras.js';
+const q = new URLSearchParams(location.search), $ = i => document.getElementById(i), N = (k, d) => +(q.get(k) ?? d);
+let W = N('w', 960), H = N('h', 540); const SPP = N('spp', 32), EXPO = N('ev', 0), TILE = N('tile', 240), SEED = N('seed', 1), LOOK = N('look', 0);
+let REST = N('rest', 0);
+const SCENE = q.get('scene') || 'room', OUT = q.get('out') || '', NIGHT = N('night', 1), INSIDE = SCENE !== 'outside', CAMERAS = { room: { ...ROOM, ...MORE.room }, lamp: MORE.lamp, outside: MORE.outside };
+const log = s => { $('log').textContent = s; window.state = s; };
+const canvas = $('c'); canvas.width = W; canvas.height = H;
+const gl = canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+const okFloat = gl.getExtension('EXT_color_buffer_float'), okBlend = gl.getExtension('EXT_float_blend'), par = gl.getExtension('KHR_parallel_shader_compile');
+if (q.get('ask')) { const again = async () => { try { REST = +(await (await fetch(q.get('ask'), { cache: 'no-store' })).text()); } catch { } }; again(); const t = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),400)']))); t.onmessage = again; }
+const text = async u => { const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) throw Error(u + ' ' + r.status); return r.text(); };
+const clock = new Worker(URL.createObjectURL(new Blob(['onmessage=e=>setTimeout(()=>postMessage(0),e.data)'])));             // a page in the background gets slow timers, a worker doesn't
+const wait = ms => new Promise(r => { clock.onmessage = r; clock.postMessage(ms); });
+const breathe = (() => { const c = new MessageChannel(); let f; c.port1.onmessage = () => f(); return () => new Promise(r => { f = r; c.port2.postMessage(0); }); })();
+
+async function program(fs) {
+  const p = gl.createProgram(), add = (t, s) => { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); return h; };
+  const v = add(gl.VERTEX_SHADER, '#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}'), f = add(gl.FRAGMENT_SHADER, fs);
+  gl.linkProgram(p);
+  if (par) while (!gl.getProgramParameter(p, par.COMPLETION_STATUS_KHR)) await wait(50);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error('shader: ' + gl.getShaderInfoLog(f) + gl.getShaderInfoLog(v) + gl.getProgramInfoLog(p));
+  return p;
+}
+const target = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, W, H);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return { t, f }; };
+
+try {
+  if (!okFloat || !okBlend) throw Error('this browser cannot add up float pictures');
+  const info = gl.getExtension('WEBGL_debug_renderer_info'); window.card = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '';
+  const far = '../web/static/outside/', [core, noise, sky, body, sheet] = await Promise.all([text(INSIDE ? 'core.glsl' : 'core-outside.glsl'), text(far + 'noise.glsl'), text(far + 'outside.glsl'), text(`scene-${SCENE}.glsl`), lettering(NIGHT || 1)]), scene = body.replace('//OUTSIDE', () => sky);
+  const head = `#version 300 es
+precision highp float;precision highp int;
+uniform vec2 uRes,uShift;uniform vec3 uCam,uAt;uniform float uTan,uLens,uFocus,uTide,uFlood,uFine,uHome,uHole,uTime;uniform int uFrame,uSeed,uMode;uniform sampler2D uAtlas;out vec4 o;
+#define NIGHT ${NIGHT}
+#define SKY ${NIGHT}
+${q.getAll('def').map(d => '#define ' + d.replace('=', ' ')).join('\n')}
+`;
+  log('compiling'); const t0 = performance.now();
+  const trace = await program(head + core.replace('//NOISE', () => noise).replace('//SCENE', () => scene));
+  const show = await program(`#version 300 es
+precision highp float;uniform sampler2D t,b;uniform float ev;out vec4 o;
+void main(){vec4 a=texelFetch(t,ivec2(gl_FragCoord.xy),0)+texelFetch(b,ivec2(gl_FragCoord.xy),0);vec3 c=a.rgb/max(a.a,1.)*exp2(ev);
+c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);o=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),1);}`);
+  window.compiled = Math.round(performance.now() - t0);
+  gl.bindVertexArray(gl.createVertexArray()); gl.clearColor(0, 0, 0, 0);
+  const atlas = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, atlas); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.SRGB8_ALPHA8, 2048, 2048);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, sheet); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); gl.activeTexture(gl.TEXTURE0);
+  const at = {}, U = n => at[n] ??= gl.getUniformLocation(trace, n); const TAGS = INSIDE ? ['a', 'b', 'colour', 'slope', 'hole', 'out', 'pointer'] : ['a', 'b'], fresh = () => TAGS.map(target); let acc = fresh();
+
+  // one picture: { cam, out, tide, flood, home, rect, spp, w, h, pointer }
+  const take = async s => {
+    if (s.w && (s.w !== W || s.h !== H)) { for (const a of acc) { gl.deleteTexture(a.t); gl.deleteFramebuffer(a.f); } canvas.width = W = s.w; canvas.height = H = s.h; acc = fresh(); }
+    const cam = CAMERAS[SCENE][s.cam]; if (!cam) throw Error('no camera ' + s.cam);
+    const [RX, RY, RW, RH] = s.rect || [0, 0, W, H], Y0 = H - RY - RH, spp = s.spp || SPP;
+    for (const a of acc) { gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, a.f); gl.clear(gl.COLOR_BUFFER_BIT); }
+    gl.useProgram(trace); gl.uniform2f(U('uRes'), W, H); gl.uniform2f(U('uShift'), ...(cam.shift || [0, 0])); gl.uniform3f(U('uCam'), ...cam.pos); gl.uniform3f(U('uAt'), ...cam.at);
+    gl.uniform1f(U('uTan'), cam.tan); gl.uniform1f(U('uLens'), cam.lens || 0); gl.uniform1f(U('uFocus'), cam.focus || 1); gl.uniform1i(U('uSeed'), SEED); gl.uniform1i(U('uAtlas'), 1);
+    gl.uniform1f(U('uTide'), s.tide || 0); gl.uniform1f(U('uFlood'), s.flood || 0); gl.uniform1f(U('uFine'), cam.fine || 0); gl.uniform1f(U('uHome'), s.home || 0); gl.uniform1f(U('uHole'), s.whole ? 0 : 1); gl.uniform1f(U('uTime'), 3);
+    const pass = async (n, mode, to) => {
+      let ms = 0, t = performance.now();
+      const settle = async () => { gl.readPixels(RX, Y0, 1, 1, gl.RGBA, gl.FLOAT, new Float32Array(4)); if (gl.isContextLost()) throw Error('the card gave up');      // wait for the card
+        const took = performance.now() - t; ms += took; if (REST) await wait(took * REST); else await breathe(); t = performance.now(); };
+      for (let y = Y0; y < Y0 + RH; y += TILE) for (let x = RX; x < RX + RW; x += TILE) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, to.f); gl.viewport(0, 0, W, H); gl.useProgram(trace); gl.uniform1i(U('uFrame'), n); gl.uniform1i(U('uMode'), mode);
+        gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.enable(gl.SCISSOR_TEST); gl.scissor(x, y, Math.min(TILE, RX + RW - x), Math.min(TILE, Y0 + RH - y)); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.flush();
+        if (REST || q.get('ask')) await settle(); }                                                                                                                                  // short bursts, so whatever else uses the card gets its turn
+      if (!ms) await settle(); return ms; };
+    const paint = () => { gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.useProgram(show); const [a, b] = LOOK ? [acc[1 + LOOK], acc[1 + LOOK]] : acc;
+      gl.bindTexture(gl.TEXTURE_2D, a.t); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, b.t); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(gl.getUniformLocation(show, 't'), 0); gl.uniform1i(gl.getUniformLocation(show, 'b'), 2);
+      gl.uniform1f(gl.getUniformLocation(show, 'ev'), EXPO); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, null); };
+    let shown = 0, sum = 0; const extra = INSIDE && (s.out || LOOK) ? Math.min(32, Math.max(8, spp >> 3)) : 0, modes = TAGS.slice(2, s.pointer ? 7 : s.whole ? 4 : 6);
+    for (let i = 0; i < extra; i++) for (let m = 0; m < modes.length; m++) await pass(i, m + 1, acc[2 + m]);
+    for (let i = 0; i < spp; i++) {
+      sum += await pass(i, 0, acc[i & 1]); if (performance.now() - shown > 1500 || i === spp - 1) { paint(); shown = performance.now(); }
+      window.ms = Math.round(sum / (i + 1)); window.resting = REST; log(`night ${NIGHT} ${SCENE} ${s.cam} ${s.out || ''} ${i + 1}/${spp}, ${window.ms} ms a pass, compiled in ${window.compiled} ms, ${window.card}`); }
+    if (s.out) for (const [i, tag] of TAGS.entries()) { if (i > 1 + modes.length) continue;
+      const all = new Float32Array(RW * RH * 4), rgb = new Float32Array(RW * RH * 3); gl.bindFramebuffer(gl.FRAMEBUFFER, acc[i].f); gl.readPixels(RX, Y0, RW, RH, gl.RGBA, gl.FLOAT, all);
+      for (let y = 0; y < RH; y++) for (let x = 0; x < RW; x++) { const a = 4 * ((RH - 1 - y) * RW + x), b = 3 * (y * RW + x), k = all[a + 3] || 1; for (let c = 0; c < 3; c++) rgb[b + c] = all[a + c] / k; }
+      const r = await fetch(`save/${s.out}.${tag}_${RW}x${RH}.f32`, { method: 'POST', body: rgb.buffer }); if (!r.ok) throw Error('could not save ' + s.out); }
+    (window.taken ??= []).push(`${s.out || s.cam} ${spp} passes at ${window.ms} ms`);
+  };
+  const jobs = q.get('list') ? JSON.parse(await text(q.get('list'))) : q.get('jobs') ? JSON.parse(q.get('jobs')) : [{ cam: q.get('cam') || 'main', out: OUT, tide: N('tide', 0), flood: N('flood', 0), home: N('home', 0), pointer: N('pointer', 0), whole: N('whole', 0), rect: q.get('rect')?.split(',').map(Number) }];
+  for (const j of jobs) await take(j);
+  log('done: ' + window.taken.join('; ') + `; compiled in ${window.compiled} ms`); window.finished = true;
+  if (q.get('chain')) { const list = await (await fetch(q.get('chain'), { cache: 'no-store' })).json(), n = +(q.get('at') || 0) + 1; if (list[n]) location.href = `${list[n]}&chain=${q.get('chain')}&at=${n}`; }          // on to the next list
+} catch (e) { log('failed: ' + (e.message || e).slice(0, 3000)); window.failed = true; }
+</script></body></html>

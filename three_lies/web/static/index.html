@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="house-key" content="__HOUSE_KEY__">
+<title>Three Lies</title>
+<link rel="icon" href="/static/house.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=La+Belle+Aurore&family=Marcellus&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Pinyon+Script&display=swap">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<main class="night telling" id="night">
+  <div class="stage" id="stage">
+    <div class="layer" id="world"><div class="frame" id="roomframe"><i class="sky" id="roomsky"></i><img id="room" alt=""><img class="pointer" id="pointer" alt="" hidden><span class="fire"></span><img id="deep" alt=""><div id="spots"></div></div></div>
+    <div class="layer" id="near"><div class="frame" id="nearframe"></div></div>
+    <div id="fulls"></div>
+    <button id="back" aria-label="Back to the room" hidden>Back<span> to the room</span></button>
+  </div>
+  <div class="talk" id="talk" hidden>
+    <div class="bar" id="bar">
+      <div class="tide" id="tide" role="img"><span>Tide</span><i id="steps"></i></div>
+      <button id="sound" aria-label="Sound" title="Sound"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.500l4.500 4v-13l-4.500 4z" fill="currentColor"/><path class="yes" d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="no" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+      <button id="menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
+    </div>
+    <div class="words" aria-live="polite"><p class="say" id="say"></p><p class="see" id="see"></p></div>
+    <button class="prove" id="prove" data-do="prove" hidden></button>
+    <div class="asks" id="asks"></div>
+    <form class="typed" id="typed" autocomplete="off"><input id="text" maxlength="160" enterkeyhint="send" placeholder="Or say something up the pipe" aria-label="Say something to the keeper in your own words"><button id="send">Say it</button></form>
+  </div>
+  <div class="deck" id="deck" hidden><div class="cards" id="cards"></div></div>
+  <div class="tell" id="tell" aria-live="polite"></div>
+</main>
+<div class="over" id="over" hidden></div>
+<script type="module" src="/static/game.js"></script>
+</body>
+</html>

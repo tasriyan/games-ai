@@ -13,14 +13,15 @@
     <licenseUrl>https://github.com/tasriyan/games-ai/blob/main/LICENSE</licenseUrl>
     <iconUrl>https://raw.githubusercontent.com/tasriyan/games-ai/main/installer/icons/games-ai.png</iconUrl>
     <requireLicenseAcceptance>false</requireLicenseAcceptance>
-    <tags>games minesweeper chess nardi backgammon morris ollama ai</tags>
-    <summary>Four classic games reimagined: Minesweeper, Nine Moons, The Pigeon Yard and Thin Ice.</summary>
-    <description>Classic games reimagined with small AI features.
+    <tags>games minesweeper chess nardi backgammon morris mystery ollama ai</tags>
+    <summary>Five games with small AI features: Minesweeper, Nine Moons, The Pigeon Yard, Thin Ice and Three Lies.</summary>
+    <description>Classic games reimagined with small AI features, and a new one.
 
 - **Minesweeper** in a haunted hotel at night
 - **Nine Moons**: Nine Men's Morris, the Sun against the Moon
 - **The Pigeon Yard**: long nardi flown by pigeons
 - **Thin Ice**: chess on a frozen pond
+- **Three Lies**: a house on stilts and a keeper who lies about his guest
 
 The games open in Microsoft Edge or Google Chrome, or in the default browser. AI is optional: they use a local model through Ollama if you have one.
 

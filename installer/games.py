@@ -11,4 +11,5 @@ GAMES = [
     Game("nine_moons", "Nine Moons", "nine-moons", "Nine Men's Morris, the Sun against the Moon", True),
     Game("long_nardi", "The Pigeon Yard", "pigeon-yard", "Long nardi flown by pigeons", False),
     Game("thin_ice", "Thin Ice", "thin-ice", "Chess on a frozen pond", False),
+    Game("three_lies", "Three Lies", "three-lies", "A house on stilts and a keeper who lies about his guest", False),
 ]

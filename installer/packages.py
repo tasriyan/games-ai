@@ -78,8 +78,8 @@ def linux(version: str, args):
         "arch": "arm64" if platform.machine() == "aarch64" else "amd64",
         "section": "games", "priority": "optional", "license": "MIT", "homepage": REPO,
         "maintainer": "tasriyan <tasriyan@users.noreply.github.com>",
-        "description": "Four classic games reimagined with small AI features.\n"
-                       "Minesweeper, Nine Moons, The Pigeon Yard and Thin Ice.",
+        "description": "Five games with small AI features.\n"
+                       "Minesweeper, Nine Moons, The Pigeon Yard, Thin Ice and Three Lies.",
         "contents": contents,
         "overrides": {"deb": {"depends": [f"libc6 (>= {glibc})"]}, "rpm": {"depends": [f"glibc >= {glibc}"]}},
     }, indent=2))

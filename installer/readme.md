@@ -2,7 +2,7 @@
 
 <img src="icons/games-ai.png" width="128" alt="The Games-AI icon: a pigeon crossing the full moon over a small hotel, with a red figure on cracked ice">
 
-One installer for each system puts all four games on a computer: Minesweeper, Nine Moons, The Pigeon Yard and Thin Ice. Python and the AI libraries are inside, so nothing else has to be installed. The games open in Microsoft Edge or Google Chrome if there is one, otherwise in the default browser.
+One installer for each system puts all five games on a computer: Minesweeper, Nine Moons, The Pigeon Yard, Thin Ice and Three Lies. Python and the AI libraries are inside, so nothing else has to be installed. The games open in Microsoft Edge or Google Chrome if there is one, otherwise in the default browser.
 
 ## Installing
 
@@ -46,7 +46,7 @@ sudo apt install ./games-ai_<version>_amd64.deb
 sudo dnf install ./games-ai-<version>-1.x86_64.rpm
 ```
 
-There the commands are `games-ai-minesweeper`, `games-ai-nine-moons`, `games-ai-pigeon-yard` and `games-ai-thin-ice`. They need glibc 2.35 or newer: Ubuntu 22.04, Debian 12 or later.
+There the commands are `games-ai-minesweeper`, `games-ai-nine-moons`, `games-ai-pigeon-yard`, `games-ai-thin-ice` and `games-ai-three-lies`. They need glibc 2.35 or newer: Ubuntu 22.04, Debian 12 or later.
 
 ## Saves
 
