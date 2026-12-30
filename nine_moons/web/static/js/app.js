@@ -207,6 +207,12 @@ async function moment(beat) {
   // While a model is writing, the scroll shows that she is drawing breath.
   if (answer.ok && answer.waiting && game === G.id && heard === G.heard) drawScroll('…', true);
 }
+/** What she said last in this game, for a page that was not listening. If that was nothing, she says something now. */
+function sayAgain() {
+  const last = state.voice.last_say;
+  if (last && last.game === G.id && last.night === state.night) drawScroll(last.text);
+  else { drawScroll('…', true); moment('pause'); }
+}
 /** Her words have arrived. */
 function hear(said) {
   if (said.kind !== 'chat' && (said.game !== G.id || said.night !== state.night)) return;   // about a game that is gone
@@ -281,9 +287,7 @@ function restore() {
   state.night = saved.night;
   layout(st);
   showNight();
-  const last = state.voice.last_say;
-  if (last && last.game === G.id && last.night === state.night) drawScroll(last.text);
-  else { drawScroll('…', true); moment('pause'); }
+  sayAgain();
   if (G.mode === 'moon') later(700, moonTurn); else armIdle();
   refresh();
   return true;
@@ -594,23 +598,51 @@ function wire() {
   $('al-no').addEventListener('click', () => { state.asking = null; showAlmanac(); });
 }
 
+let line = null, searching = false;   // the stream, and whether the game is being looked for because the stream was cut
+
 /** Open the stream her words arrive on. Resolves once it is open, so her first line is not missed. */
 function listen() {
-  const stream = new EventSource('/api/events?k=' + encodeURIComponent(KEY));
+  const stream = line = new EventSource('/api/events?k=' + encodeURIComponent(KEY));
   const open = new Promise(resolve => { stream.addEventListener('open', resolve, { once: true }); setTimeout(resolve, 1500); });
   const on = (name, fn) => stream.addEventListener(name, e => { try { fn(JSON.parse(e.data)); } catch (err) { /* a damaged message is skipped */ } });
   on('say', hear);
   on('voice', v => { state.voice = v; showVoice(); });
   on('notice', n => aside(n.text || '', 'chat'));
   on('bye', () => {
-    stream.close();
+    hangUp();
     $('status').textContent = 'Nine Moons has stopped. You can close this window.';
     setTimeout(() => window.close(), 600);   // the game's own window may close itself; a browser tab usually may not
   });
-  // The stream gives up for good when it is refused, which is what an old key looks like. Asking again finds out.
-  stream.addEventListener('error', () => { if (stream.readyState === EventSource.CLOSED) ask('GET', 'state'); });
+  stream.addEventListener('error', () => { if (stream === line) missing(); });
   return open;
 }
+function hangUp() { if (line) line.close(); line = null; }
+
+/** The stream is cut when the game is stopped, but also when the computer goes to sleep. Then the game is still there
+ *  afterwards: look for it until it answers. The board is in this page, so it goes on where it was. */
+async function missing() {
+  hangUp();
+  if (searching) return;
+  searching = true;
+  for (let tries = 1; ; tries++) {
+    try {
+      const reply = await fetch('/api/state', { headers: { 'X-Moon-Key': KEY } });
+      if (reply.status === 403) return staleKey();
+      state.voice = (await reply.json()).voice;
+      break;
+    } catch (e) { /* it does not answer yet */ }
+    await new Promise(done => setTimeout(done, Math.min(5000, 700 * tries)));
+  }
+  searching = false;
+  await listen();
+  showVoice();
+  if (G.st) sayAgain();
+}
+// A window that is closed or reloaded says goodbye. One that goes without a word is waited for.
+addEventListener('pagehide', () => {
+  fetch('/api/goodbye', { method: 'POST', keepalive: true, headers: { 'X-Moon-Key': KEY } }).catch(() => {});
+});
+addEventListener('pageshow', e => { if (e.persisted) missing(); });
 
 /* ───────── Start ───────── */
 

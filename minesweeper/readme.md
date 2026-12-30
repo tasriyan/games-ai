@@ -217,6 +217,7 @@ minesweeper/
 ├── ui/         # the classic Tk window
 ├── setup/      # installer and the list of providers and models (llm.json)
 ├── docs/       # screenshots
+├── tests/      # tests of the local server: python -m unittest discover -s minesweeper/tests -t .
 └── save/       # your settings and best times, created on first run
 ```
 

@@ -614,15 +614,13 @@ $('#settings-form').addEventListener('submit', async e => {
 });
 
 /* ── What Python sends: the companion's words, the sky, the companion's state ── */
+let line = null, searching = false;   // the stream, and whether the game is being looked for because the stream was cut
 function stopped() { $('#stopped').hidden = false; }
 function listen() {
-  const stream = new EventSource('/api/events?k=' + encodeURIComponent(KEY));
-  let lostAt = 0, ready;
-  const opened = new Promise(resolve => { ready = resolve; setTimeout(resolve, 1500); });
+  const stream = line = new EventSource('/api/events?k=' + encodeURIComponent(KEY));
+  const opened = new Promise(resolve => { stream.onopen = resolve; setTimeout(resolve, 1500); });
   const on = (name, fn) => stream.addEventListener(name, e => fn(JSON.parse(e.data)));
-  stream.onopen = () => { lostAt = 0; ready(); };
-  stream.onerror = () => { if (!lostAt) lostAt = performance.now(); };
-  setInterval(() => { if (lostAt && performance.now() - lostAt > 6000) stopped(); }, 1000);
+  stream.onerror = () => { if (stream === line) missing(); };
 
   on('say', d => {
     if (!S.ai.enabled) return;
@@ -634,9 +632,36 @@ function listen() {
   on('sky', d => setSky(d.sky));
   on('ai', d => { Object.assign(S.ai, d); showCompanion(); });
   on('notice', d => log('', d.text, 'note'));
-  on('bye', () => { stream.close(); stopped(); window.close(); });
+  on('bye', () => { hangUp(); stopped(); window.close(); });
   return opened;
 }
+function hangUp() { line?.close(); line = null; }
+
+/* The stream is cut when the game is stopped, but also when the computer goes to sleep. Then the game is still there
+   afterwards: look for it until it answers. The board is in this page, so it goes on where it was. */
+async function missing() {
+  hangUp();
+  if (searching) return;
+  searching = true;
+  for (let tries = 1; ; tries++) {
+    try {
+      const response = await fetch('/api/state', { headers: { 'X-Hotel-Key': KEY } });
+      if (response.status === 403) return stopped();   // it has been started anew, with a window of its own
+      S.ai = (await response.json()).ai;
+      break;
+    } catch (e) { if (tries === 5) stopped(); }        // seven seconds have gone by, so it does not look like a hiccup
+    await new Promise(resolve => setTimeout(resolve, Math.min(5000, 700 * tries)));
+  }
+  searching = false;
+  $('#stopped').hidden = true;
+  showCompanion();
+  listen();
+}
+/* A window that is closed or reloaded says goodbye. One that goes without a word is waited for. */
+addEventListener('pagehide', () => {
+  fetch('/api/goodbye', { method: 'POST', keepalive: true, headers: { 'X-Hotel-Key': KEY } }).catch(() => {});
+});
+addEventListener('pageshow', e => { if (e.persisted) missing(); });
 
 /* Sky dressing: fixed stars and a far skyline, seeded so the scene is the same every night. */
 (() => {
