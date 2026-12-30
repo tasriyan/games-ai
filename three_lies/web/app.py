@@ -375,7 +375,7 @@ class HouseApp:
 
     def _wait_for_a_window(self, turn: int):
         waited, before, told = 0.0, time.monotonic(), False
-        while not self.stopping.wait(LOOK_SECONDS) and turn == self._turn:
+        while not self.stopping.wait(LOOK_SECONDS) and turn == self._turn and not self.hub.count():
             if not self._goodbye and waited > CLOSE_GRACE_SECONDS and not told:
                 told = True
                 logger.info(f"The game window doesn't listen any more. It is waited for, in case the computer goes to sleep: {LOST_GRACE_SECONDS / 60:.0f} minutes at most. Ctrl+C stops the game")
@@ -387,6 +387,8 @@ class HouseApp:
 
     def _hear_goodbye(self) -> dict:
         self._goodbye = True
+        if not self.hub.count():
+            self._clients_changed(0)   # it was waited for already. This may be a reload, so its few seconds begin now
         return {"ok": True}
 
     def _quit(self) -> dict:

@@ -254,12 +254,15 @@ class WhenTheWindowGoes(unittest.TestCase):
         self.assertTrue(wait_for(lambda: self.app.hub.count() == there + 1))
         return line, reply
 
+    def goodbye(self):
+        call = http.client.HTTPConnection("127.0.0.1", self.app.port, timeout=5)
+        call.request("POST", "/api/goodbye", body="{}", headers={"X-House-Key": self.app.key})
+        self.assertEqual(call.getresponse().status, 200)
+        call.close()
+
     def close(self, window, goodbye):
         if goodbye:
-            call = http.client.HTTPConnection("127.0.0.1", self.app.port, timeout=5)
-            call.request("POST", "/api/goodbye", body="{}", headers={"X-House-Key": self.app.key})
-            self.assertEqual(call.getresponse().status, 200)
-            call.close()
+            self.goodbye()
         there = self.app.hub.count()
         window[1].close()
         window[0].close()
@@ -274,6 +277,25 @@ class WhenTheWindowGoes(unittest.TestCase):
         again = self.window()
         self.assertFalse(self.app.stopping.wait(.5))
         self.close(again, goodbye=True)
+        self.assertTrue(self.app.stopping.wait(3))
+
+    def test_a_reload_after_a_long_wait_doesnt_either(self):
+        self.close(self.window(), goodbye=False)
+        self.assertFalse(self.app.stopping.wait(.5))
+        web_app.CLOSE_GRACE_SECONDS = .5
+        self.goodbye()
+        self.assertFalse(self.app.stopping.wait(.1), "its few seconds begin with the goodbye")
+        again = self.window()
+        self.assertFalse(self.app.stopping.wait(.8))
+        self.close(again, goodbye=True)
+        self.assertTrue(self.app.stopping.wait(3))
+
+    def test_late_news_of_an_old_window(self):
+        window = self.window()
+        web_app.LOST_GRACE_SECONDS = .1
+        self.app.hub.on_change(0)       # two threads tell it, and the older news can come last
+        self.assertFalse(self.app.stopping.wait(.5), "a window is open")
+        self.close(window, goodbye=True)
         self.assertTrue(self.app.stopping.wait(3))
 
     def test_two_windows(self):
