@@ -2,13 +2,13 @@
 cask "games-ai" do
   arch arm: "arm64", intel: "x64"
 
-  version "1.0.0"
-  sha256 arm:   "ca2b41eaa2ad0e2ad3b291ccdf31e8c6f713e4f749aadf6768513c3f44239e5b",
-         intel: "a03d04c1fa82f95abdc810f7549a1ef26a558bc669cb786e6e9ed209b6db5f59"
+  version "1.1.0"
+  sha256 arm:   "aca568ad94c281da2120a9d517121dfa409da0dc7dc4ef9ac133a51251db3604",
+         intel: "da16802a0c49a229cf3f050ac0e48cd9b311752233ff3629b71f18104e198547"
 
   url "https://github.com/tasriyan/games-ai/releases/download/v#{version}/Games-AI-#{version}-macos-#{arch}.pkg"
   name "Games-AI"
-  desc "Four classic games reimagined with small AI features"
+  desc "Five games with small AI features"
   homepage "https://github.com/tasriyan/games-ai"
 
   pkg "Games-AI-#{version}-macos-#{arch}.pkg"
