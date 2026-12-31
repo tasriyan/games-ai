@@ -2,9 +2,9 @@
 cask "games-ai" do
   arch arm: "arm64", intel: "x64"
 
-  version "1.1.1"
-  sha256 arm:   "66246df77a38b64298b48265514fb30b5b0cf75e39a493688d8d888b4fdda871",
-         intel: "92fa9045cd51bcfd4e0535b168c75cfccb599f204f560427f5eac497f6d57529"
+  version "1.1.2"
+  sha256 arm:   "fd131717d791d618e0197b9168b0944da2e5b347099480f46468082d193d6e7f",
+         intel: "c107bbbf14e3f50ed82ce12de0cd10c2d3f7b883f5b41b856e6ffad85bc37388"
 
   url "https://github.com/tasriyan/games-ai/releases/download/v#{version}/Games-AI-#{version}-macos-#{arch}.pkg"
   name "Games-AI"
