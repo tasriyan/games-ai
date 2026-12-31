@@ -36,7 +36,11 @@ const PREVIEW_T = { 9: 21, 16: 58, 30: 187 };
 const IDLE_MS = 20000;
 const SECONDS_PER_LAST_ROOM = 1;   // the last rooms take about a second each, so being 2 seconds ahead with 10 to go is not a chase
 
-const seconds = () => G.fixed != null ? G.fixed : G.startAt ? Math.floor(((G.endAt || performance.now()) - G.startAt) / 1000) : 0;
+/* The clock counts the time that the computer is awake. The browser's own runs on while it sleeps, so this one stands still
+   from the moment the stream to the game is cut, which is what a sleep does first, until the game has been found again. */
+let cutAt = 0, asleep = 0;
+const awake = () => (cutAt || performance.now()) - asleep;
+const seconds = () => G.fixed != null ? G.fixed : G.startAt ? Math.floor(((G.endAt || awake()) - G.startAt) / 1000) : 0;
 const gameLine = () => `${G.f.w} by ${G.f.h} hotel with ${G.f.mines} ghosts, ` +
   `${G.f.placed ? G.f.safeLeft : G.f.n - G.f.mines} safe rooms still dark, ${seconds()} seconds on the clock`;
 
@@ -162,7 +166,7 @@ function moment(beat, facts = {}) {
 }
 
 /* ── Playing ── */
-function touch() { G.lastInput = performance.now(); G.saidPause = false; }
+function touch() { G.lastInput = awake(); G.saidPause = false; }
 
 function openAt(i) {
   const f = G.f;
@@ -176,7 +180,7 @@ function openAt(i) {
   }
   if (f.flag[i]) return;
   const first = !f.placed;
-  if (first) { f.place(i, Math.random, !!S.prefs.first_area); G.startAt = performance.now(); G.running = true; }
+  if (first) { f.place(i, Math.random, !!S.prefs.first_area); G.startAt = awake(); G.running = true; }
   touch();
   const dark = !first && f.inTheDark(i);
   const proof = f.mine[i] ? f.provenBy(i) : -1;
@@ -215,7 +219,7 @@ function after(opened, boom, ctx) {
 }
 
 function endGame() {
-  G.endAt = performance.now(); G.running = false; G.over = true;
+  G.endAt = awake(); G.running = false; G.over = true;
   hGrid.classList.add('over');
   $('#h-new').classList.add('again');
   hud();
@@ -457,7 +461,7 @@ document.addEventListener('keydown', e => {
 setInterval(() => {
   if (!G.running || G.over) return;
   hud();
-  if (!G.saidPause && performance.now() - G.lastInput > IDLE_MS) { G.saidPause = true; moment('pause', { secs: IDLE_MS / 1000 }); }
+  if (!G.saidPause && awake() - G.lastInput > IDLE_MS) { G.saidPause = true; moment('pause', { secs: IDLE_MS / 1000 }); }
 }, 250);
 
 /* ── The desk ── */
@@ -643,6 +647,7 @@ async function missing() {
   hangUp();
   if (searching) return;
   searching = true;
+  cutAt = performance.now();
   for (let tries = 1; ; tries++) {
     try {
       const response = await fetch('/api/state', { headers: { 'X-Hotel-Key': KEY } });
@@ -653,6 +658,7 @@ async function missing() {
     await new Promise(resolve => setTimeout(resolve, Math.min(5000, 700 * tries)));
   }
   searching = false;
+  asleep += performance.now() - cutAt; cutAt = 0;
   $('#stopped').hidden = true;
   showCompanion();
   listen();
